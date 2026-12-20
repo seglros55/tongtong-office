@@ -20,7 +20,10 @@ const PALETTE = {
   skyDawn: '#f2b8c6', cloudDawn: '#fdeef2', skyDusk: '#f0965a', cloudDusk: '#f9d2a8', skyNight: '#1e2548', cloudNight: '#343c6a', star: '#fff6c8', plant: '#4ea36a', plantDark: '#2f7048', pot: '#c06b4a',
   skin: '#f2c59f', skinShade: '#d9a37e', hair: '#3a2a22', pants: '#2e3448',
   common: '#8a84a0', text: '#f4ecd8', dim: '#b8aed0', bubble: '#fffaf0', bubbleText: '#2a2639', hand: '#ffd23f',
-  shelfBack: '#2a1d14', cupStack: '#c9c2b2', seatBack: '#2e2a3d', planePink: '#f6b8c8', cat: '#f0a850', catDark: '#c4752e', catLight: '#fff3e0', catPink: '#f79a9a', blueCat: '#8593a8', blueCatDark: '#7988a0', blueCatLight: '#9dabbe', blueCatPink: '#a58f9c', blueCatEye: '#8fe36a', whiteCat: '#f4f2f3', whiteCatDark: '#ebe8ec', whiteCatPink: '#f5a3b0', whiteCatEye: '#b4c56e', bowlDark: '#3a78b0', jar: '#a9d4e0', snowEdge: '#9db4c8', // cat, snowEdge: 띠 모드(strip.js), planePink: 사람 쪽지 비행기(pranks.js)
+  shelfBack: '#2a1d14', cupStack: '#c9c2b2', seatBack: '#2e2a3d', planePink: '#f6b8c8', cat: '#f0a850', catDark: '#c4752e', catLight: '#fff3e0', catPink: '#f79a9a', blueCat: '#8593a8', blueCatDark: '#7988a0', blueCatLight: '#9dabbe', blueCatPink: '#a58f9c', blueCatEye: '#8fe36a', whiteCat: '#f4f2f3', whiteCatDark: '#ebe8ec', whiteCatPink: '#f5a3b0', whiteCatEye: '#b4c56e', bowlDark: '#3a78b0',
+  furWhite: '#ffffff', tabby: '#a59c90', tabbyDark: '#6b6259', tabbyLight: '#f1e9dc', tabbyEye: '#c9d65a', calico: '#f6efe4', calicoDark: '#4a3f3d', tux: '#3d3a4a', tuxEye: '#ffd95a', siam: '#eadbc3', siamDark: '#6e5244', siamPink: '#b98a86', siamEye: '#6ab8ff', // 고양이 털색(catart.js)
+  shiba: '#d98a45', shibaDark: '#b96f31', dogLight: '#fff1dc', corgi: '#e6a050', corgiDark: '#c47f35', poodle: '#a8714a', poodleDark: '#8a5836', poodleLight: '#c08a60', maltese: '#f7f3ee', malteseDark: '#e2dad2', golden: '#e8bd72', goldenDark: '#cf9a4c', goldenLight: '#f8dfac', beagle: '#c98a52', beagleDark: '#4b3a36', beagleEar: '#a5663a', dachs: '#7a4a32', dachsDark: '#5e3524', dachsLight: '#d09a5e', husky: '#6f7789', huskyDark: '#535a6c', huskyEye: '#7fd0ff', dogPink: '#f2a3a0', // 강아지 털색
+  jar: '#a9d4e0', snowEdge: '#9db4c8', // cat, snowEdge: 띠 모드(strip.js), planePink: 사람 쪽지 비행기(pranks.js)
 };
 const THEMES = {
   basic: {},

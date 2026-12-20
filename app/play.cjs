@@ -65,13 +65,13 @@ function cat(m) {
   if (!m || typeof m !== 'object') return;
   const pt = (p) => ({ x: num(p && p.x, -10, 330), y: num(p && p.y, 60, 180) });
   const one = (m) => ({
-    name: typeof m.name === 'string' ? [...m.name.replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 10).join('') : '', ...pt(m), dir: m.dir < 0 ? -1 : 1, pose: POSES.has(m.pose) ? m.pose : 'sit', speed: num(m.speed, 1, 120),
+    name: typeof m.name === 'string' ? [...m.name.replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 10).join('') : '', coat: typeof m.coat === 'string' && /^[a-z]{1,16}$/.test(m.coat) ? m.coat : '', ...pt(m), dir: m.dir < 0 ? -1 : 1, pose: POSES.has(m.pose) ? m.pose : 'sit', speed: num(m.speed, 1, 120),
     desk: Number.isInteger(m.desk) && m.desk >= 0 && m.desk < 8 ? m.desk : -1,
     path: (Array.isArray(m.path) ? m.path : []).slice(0, 12).map(pt),
     meals: (Array.isArray(m.meals) ? m.meals : []).slice(0, 8).filter((k) => k && MEALS.has(k.kind)).map((k) => ({ kind: k.kind, ...pt(k), eat: num(k.eat, -1, 60000) })),
     pet: num(m.pet, 0, 10000), host: m.host === true, meow: m.meow === true,
   });
-  lastCat = { type: 'cat', ...one(m), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second: 러시안 블루 「황제」, third: 하얀 고양이
+  lastCat = { type: 'cat', ...one(m), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second, third: 둘째와 셋째(coat는 catart.js의 CAT_FUR)
   api.broadcast(lastCat);
 }
 

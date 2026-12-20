@@ -8,9 +8,9 @@ let stripK = 3, stripU = 3; // 그림 1칸이 실제 몇 픽셀인지, 화면 �
 let stripW = 640, stripG = 100; // 논리 폭, 바닥 높이
 let stripDrawn = 0, stripHotNow = false, stripMouse = null, stripInfoUntil = 0;
 const stripSpots = new Map(); // sid → { x, to, until, moving, p, gone }
-const stripCat = { x: -20, to: 120, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: 'orange' };
-const stripEmperor = { x: -20, to: 60, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: 'blue', aloof: true };
-const stripSnowy = { x: -20, to: 180, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: 'white', aloof: true };
+const stripCat = { x: -20, to: 120, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: cats[0].coat };
+const stripEmperor = { x: -20, to: 60, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: cats[1].coat, aloof: true };
+const stripSnowy = { x: -20, to: 180, until: 0, dir: 1, petUntil: 0, meals: [], there: null, coat: cats[2].coat, aloof: true };
 const stripCats = [stripCat, stripEmperor, stripSnowy]; // cat.js의 cats와 같은 차례
 const stripSign = document.getElementById('stripSign');
 const STRIP_STAND = new Set(['shelf', 'phone', 'coffee', 'shredder', 'lectern', 'board']); // 책상 없이 서서 하는 일
@@ -35,6 +35,7 @@ function setStrip(m) {
   if (!was) {
     closeInfo();
     toggleArcade(false);
+    toggleSettings(false);
     stripSpots.clear();
   }
   stripK = Math.max(1, Math.round(cfg.strip.scale * m.dpr));
@@ -145,11 +146,11 @@ function stripSnowman() {
 function stripDrawCat(c, t) {
   const pet = t < c.petUntil, duty = c.there;
   const pose = pet ? 'pet' : c.moving ? 'walk' : !duty ? 'sleep' : duty.meal ? (duty.meal.kind === 'churu' ? 'lick' : 'eat') : 'sit';
-  if (c.coat === 'white') for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) drawCatAt(Math.round(c.x) + dx, stripG + dy, c.dir, pose, t, 'whiteEdge'); // 밝은 배경에서도 보이게 테두리
+  if (CAT_FUR[c.coat].pale) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) drawCatAt(Math.round(c.x) + dx, stripG + dy, c.dir, pose, t, c.coat, true); // 밝은 배경에서도 보이게 테두리
   drawCatAt(c.x, stripG, c.dir, pose, t, c.coat); // 같은 고양이(cat.js)
   if (pet) drawHeart(c.x, stripG - 20, c.petUntil - t);
   else if (duty) {
-    if (catMeows(duty)) drawMeow(...(c.x > 26 ? [c.x - c.dir * 15, stripG - 9] : [c.x, stripG - 18]));
+    if (catMeows(duty)) drawMeow(...(c.x > 26 ? [c.x - c.dir * 15, stripG - 9] : [c.x, stripG - 18]), isDog(c));
     else if (duty.kind === 'sad' && t % 5000 < PET_MS) drawHeart(c.x, stripG - 20, PET_MS - (t % 5000));
   } else if (!c.moving && Math.floor(t / 700) % 3) stripTag(c.x + 8 * (c.dir || 1), stripG - 19 - Math.floor((t / 400) % 3), 'z', C.trim, C.text);
 }

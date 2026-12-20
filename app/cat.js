@@ -1,4 +1,4 @@
-// 사무실 고양이: 방을 돌아다니다 빈 책상에서 자고, 창밖을 보고, 파쇄기를 건드린다. 띠 모드(strip.js)에서도 같은 고양이다.
+// 사무실 고양이와 강아지(환경설정에서 고른다, settings.js): 방을 돌아다니다 빈 책상에서 자고, 창밖을 보고, 파쇄기를 건드린다. 띠 모드(strip.js)에서도 같은 고양이다.
 // 손님 화면에는 이 고양이의 모습만 보낸다(visit.js). 일하는 직원과는 상관없이 움직인다.
 'use strict';
 
@@ -7,12 +7,35 @@ const CAT_SPEED = 24;
 const cat = { x: 150, y: CAT_Y, dir: 1, path: [], spot: null, until: 0, petUntil: 0, at: 0, meals: [], goal: null, coat: 'orange', name: '', hover: false };
 // 러시안 블루 「황제」: 먹을 것에는 오지만 결재와 위로는 치즈 고양이에게 맡기고, 캣타워를 좋아한다
 const emperor = { x: 40, y: CAT_Y, dir: 1, path: [], spot: null, until: 0, petUntil: 0, at: 0, meals: [], goal: null, coat: 'blue', name: '황제', aloof: true, loves: 'tower', hover: false };
-// 하얀 고양이: 이름은 방장이 짓는다. 볼일은 황제처럼 먹을 것만 챙기고, 어항 구경을 좋아한다
+// 하얀 고양이: 이름은 방장이 짓는다. 볼일은 둘째처럼 먹을 것만 챙기고, 어항 구경을 좋아한다
 const snowy = { x: 240, y: CAT_Y, dir: -1, path: [], spot: null, until: 0, petUntil: 0, at: 0, meals: [], goal: null, coat: 'white', name: '', aloof: true, loves: 'tank', hover: false };
 const cats = [cat, emperor, snowy]; // 차례는 손님 화면과 저장된 이름에서도 같다. 새 고양이는 뒤에 붙인다
 // 방장이 지어 준 이름(catname.js). 비우면 처음 이름으로 돌아간다
-const CAT_NAMES = cats.map((c) => c.name);
+const CAT_FIRST = cats.map((c) => ({ coat: c.coat, name: c.name }));
+function firstName(c) { const f = CAT_FIRST[cats.indexOf(c)]; return f.coat === c.coat ? f.name : ''; } // 다른 친구로 바꾸면 처음 이름도 없다
+try { const k = JSON.parse(localStorage.getItem('petCoats')); cats.forEach((c, i) => { if (k && Object.hasOwn(CAT_FUR, k[i])) { c.coat = k[i]; c.name = firstName(c); } }); } catch {}
 try { const k = JSON.parse(localStorage.getItem('catNames')); cats.forEach((c, i) => { if (k && typeof k[i] === 'string' && k[i]) c.name = k[i]; }); } catch {}
+function savePets() {
+  localStorage.setItem('petCoats', JSON.stringify(cats.map((c) => c.coat)));
+  localStorage.setItem('catNames', JSON.stringify(cats.map((c) => (c.name === firstName(c) ? '' : c.name))));
+}
+function renamePet(c, text) {
+  const was = c.name;
+  c.name = [...text.replace(/\s+/g, ' ').trim()].slice(0, 10).join('') || firstName(c);
+  savePets();
+  if (c.name !== was) c.petUntil = Date.now() + PET_MS; // 마음에 든다고 하트와 새 이름표
+}
+// i번째 친구를 바꾼다. 지어 준 이름은 그대로 두고, 하던 일은 멈추고 인사한다
+function setPet(i, coat) {
+  const c = cats[i];
+  if (c.coat === coat) return;
+  const kept = c.name === firstName(c) ? '' : c.name;
+  c.coat = stripCats[i].coat = coat;
+  c.name = kept || firstName(c);
+  if (isDog(c) && c.spot && c.spot.id === 'tower') Object.assign(c, { path: catOut(c), spot: null, until: 0 }); // 강아지는 캣타워에서 내려온다
+  c.petUntil = Date.now() + PET_MS;
+  savePets();
+}
 
 // ───────── 볼일: 먹을 것, 결재, 위로 ─────────
 // 방과 띠가 같이 쓴다. 먹을 것은 사람이 방금 준 것이라 가장 먼저 챙기고, 그다음 손 든 직원, 실패한 직원 차례다.
@@ -118,11 +141,13 @@ function catWalk(c, dt, speed) {
   }
 }
 function catGo(c, t) {
-  const { desks, floor } = catSpots();
+  const all = catSpots(), desks = all.desks, dog = isDog(c);
+  const floor = dog ? all.floor.filter((s) => s.id !== 'tower') : all.floor; // 캣타워는 고양이만 오른다
+  const love = dog && c.loves === 'tower' ? 'rug' : c.loves;
   const pool = desks.length && Math.random() < 0.45 ? desks : floor;
   const others = cats.filter((o) => o !== c && o.spot).map((o) => o.spot); // 다른 고양이가 있는 자리는 피한다
   const free = (s) => !others.some((o) => s.id === o.id && s.desk === o.desk);
-  const fond = c.loves && Math.random() < 0.3 ? floor.filter((s) => s.id === c.loves) : []; // 좋아하는 자리
+  const fond = love && Math.random() < 0.3 ? floor.filter((s) => s.id === love) : []; // 좋아하는 자리
   const list = (fond.length && free(fond[0]) ? fond : pool).filter((s) => free(s) && (!c.spot || (s.id !== c.spot.id || s.desk !== c.spot.desk)));
   const rest = list.length ? list : floor.filter(free);
   const next = rest[Math.floor(Math.random() * rest.length)];
@@ -131,9 +156,9 @@ function catGo(c, t) {
   c.spot = next;
   c.until = t + 20000 + Math.random() * 40000; // 도착한 뒤에도 조금 더 머문다
 }
-// 캣타워를 누르면 모두 모인다: 하나는 꼭대기, 나머지는 그 앞. 먹는 중이거나 결재를 알리는 고양이는 하던 일을 한다(touch.js, visit.js)
+// 캣타워를 누르면 모두 모인다: 고양이 하나는 꼭대기, 나머지는 그 앞(강아지뿐이면 모두 앞). 먹는 중이거나 결재를 알리는 고양이는 하던 일을 한다(touch.js, visit.js)
 function catCall() {
-  const t = Date.now(), top = cats.find((c) => c.spot && c.spot.id === 'tower') || emperor;
+  const t = Date.now(), climbers = [emperor, cat, snowy].filter((c) => !isDog(c)), top = climbers.find((c) => c.spot && c.spot.id === 'tower') || climbers[0];
   let foot = 0;
   for (const c of cats) {
     const n = c === top ? 0 : ++foot, x = 310 - n * 20; // 앞자리는 나란히
@@ -166,13 +191,13 @@ const SERVED = { order: '다 떨어져서 주문했어요. 곧 택배가 와요'
 function serveMine(kind, x, y, strip) {
   const r = serveCats(kind, x, y, strip);
   if (SERVED[r]) toastNote(SERVED[r]);
-  if (r === 'order') pushTicker('고양이', '밥이 다 떨어져서 택배를 주문했어요', C.hand, true);
+  if (r === 'order') pushTicker(petWord(cats), '밥이 다 떨어져서 택배를 주문했어요', C.hand, true);
 }
 setInterval(() => {
   const t = Date.now();
   if (larder.parcelAt && t - larder.parcelAt >= PARCEL_OPEN && !larder.parcelIn) { // 상자가 열리면 채워진다
     larder.parcelIn = true; larder.bowl = larder.churu = PACK; larderSave();
-    pushTicker('고양이', '사료와 츄르 택배가 왔어요', C.hand, true);
+    pushTicker(petWord(cats), '사료와 츄르 택배가 왔어요', C.hand, true);
   }
   if (larder.parcelAt && t - larder.parcelAt >= PARCEL_MS) { larder.parcelAt = 0; larder.parcelIn = false; }
 }, 500);
@@ -208,7 +233,7 @@ function catItem(c) {
   return { y: d && c.y <= d.y + 4 && c.y >= d.y ? d.y + 1.5 : towerY(c.x, c.y), f: () => {
     drawCatAt(c.x, c.y, c.dir, pose, t, c.coat);
     if (pet) drawHeart(c.x, c.y - 19, Math.min(PET_MS, c.petUntil - t));
-    else if (there && catWatch && g.kind === 'hand' && catMeows(catWatch)) drawMeow(c.x - c.dir * 15, c.y - 9);
+    else if (there && catWatch && g.kind === 'hand' && catMeows(catWatch)) drawMeow(c.x - c.dir * 15, c.y - 9, isDog(c));
     else if (there && g.kind === 'sad' && t % 5000 < PET_MS) drawHeart(c.x, c.y - 20, PET_MS - (t % 5000));
     else if (pose === 'sleep' && Math.floor(t / 700) % 3) {
       ctx.save(); ctx.font = `600 5px ${FONT}`; ctx.fillStyle = C.text; ctx.fillText('z', c.x + 9 * c.dir, c.y - 11 - (t / 400) % 4); ctx.restore();

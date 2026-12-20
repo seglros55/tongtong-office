@@ -147,8 +147,9 @@ function landFish(t) {
   wild.splice(wild.indexOf(fishing.got), 1);
   fishing.first = !had;
   // 이미 잡아 본 물고기는 가끔 고양이가 슬쩍한다
-  const names = (typeof cats !== 'undefined' ? cats : typeof gcats !== 'undefined' ? gcats : []).map((c) => c.name).filter(Boolean);
-  fishing.thief = had && f.shape !== 'boot' && Math.random() < 0.15 ? names[Math.floor(Math.random() * names.length)] || '고양이' : '';
+  const pets = typeof cats !== 'undefined' ? cats : gcats, named = pets.filter((c) => c.name), thief = named[Math.floor(Math.random() * named.length)] || pets[0];
+  fishing.thief = had && f.shape !== 'boot' && Math.random() < 0.15 ? thief.name || CAT_FUR[thief.coat].name : '';
+  fishing.thiefFur = CAT_FUR[thief.coat];
   if (!fishing.thief) {
     fishBook[f.id] = { n: (had ? had.n : 0) + 1, at: t };
     try { localStorage.setItem('fishBook', JSON.stringify(fishBook)); } catch {}
@@ -210,7 +211,7 @@ function drawFishCard(t) {
   const gone = fishing.thief ? Math.max(0, Math.min(1, (age - 700) / 600)) : 0; // 고양이 앞발이 채 간다
   ctx.save(); ctx.beginPath(); ctx.rect(-w / 2 + 4, -h / 2 + 4, w - 8, 38); ctx.clip();
   ctx.save(); ctx.translate(Math.round(gone * 90), -14); ctx.scale(2, 2); drawCatch(f, Math.floor(t / 180) % 2); ctx.restore();
-  if (fishing.thief) { const px = age < 700 ? Math.max(14, 70 - age / 9) : 14 + gone * 90; rect(px, -18, 80, 10, C.cat); rect(px - 4, -20, 12, 14, C.catLight); rect(px + 14, -18, 3, 10, C.catDark); rect(px + 24, -18, 3, 10, C.catDark); for (const k of [-17, -13, -9]) rect(px - 4, k, 3, 1, C.catPink); }
+  if (fishing.thief) { const px = age < 700 ? Math.max(14, 70 - age / 9) : 14 + gone * 90; const fur = fishing.thiefFur; rect(px, -18, 80, 10, C[fur.o]); rect(px - 4, -20, 12, 14, C[fur.f || fur.w]); rect(px + 14, -18, 3, 10, C[fur.d]); rect(px + 24, -18, 3, 10, C[fur.d]); for (const k of [-17, -13, -9]) rect(px - 4, k, 3, 1, C[fur.p]); }
   ctx.restore();
   if (fishing.first) {
     rect(-27, -h / 2 - 7, 54, 11, C.bad); fishText('처음 낚았어요!', 0, -h / 2 + 1, 6, C.bubbleText);

@@ -12,7 +12,7 @@ function onCatTag(c, ev) {
 function nameCat(c) {
   closeInfo();
   naming = c;
-  const first = CAT_NAMES[cats.indexOf(c)];
+  const first = firstName(c);
   catNameInput.value = c.name;
   catNameInput.placeholder = first || '이름을 지어 주세요';
   document.getElementById('catNameHint').textContent = first ? `Enter 저장, Esc 취소, 비우면 「${first}」` : 'Enter 저장, Esc 취소, 비우면 이름 없음';
@@ -28,11 +28,7 @@ function nameDone(save) {
   naming = null;
   catNameBox.hidden = true;
   if (!save) return;
-  const was = c.name;
-  c.name = [...catNameInput.value.replace(/\s+/g, ' ').trim()].slice(0, 10).join('') || CAT_NAMES[cats.indexOf(c)];
-  localStorage.setItem('catNames', JSON.stringify(cats.map((k, i) => (k.name === CAT_NAMES[i] ? '' : k.name))));
-  if (c.name === was) return;
-  c.petUntil = Date.now() + PET_MS; // 마음에 든다고 하트와 새 이름표
+  renamePet(c, catNameInput.value);
 }
 catNameInput.addEventListener('keydown', (ev) => {
   if (ev.isComposing) return; // 한글을 조합하는 중의 Enter

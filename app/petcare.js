@@ -150,7 +150,8 @@ function drawTankView(t) {
   rect(x, y, w, h, C.wall); // 어항 뒤 벽
   // 유리 너머에서 구경하는 고양이들
   const tap = t < tankTap || fishing.phase === 'bite' && fishing.on, top = waterTop();
-  for (const [cx, coat, dir] of [[x + 40, 'orange', 1], [x + w / 2, 'white', -1], [x + w - 36, 'blue', -1]]) {
+  const pets = typeof cats !== 'undefined' ? cats : gcats;
+  for (const [cx, coat, dir] of [[x + 40, pets[0].coat, 1], [x + w / 2, pets[2].coat, -1], [x + w - 36, pets[1].coat, -1]]) {
     ctx.save(); ctx.translate(cx, y + h - 8 + Math.round(Math.sin(t / 900 + cx) * 2)); ctx.scale(4, 4); drawCatAt(0, 0, dir, tap ? 'poke' : 'sit', t, coat); ctx.restore();
   }
   ctx.globalAlpha = 0.62; rect(x, y + top, w, h - top, C.pinDesk); ctx.globalAlpha = 0.25; rect(x, y + h * 0.55, w, h * 0.45, C.bowlDark); ctx.globalAlpha = 1; // 물

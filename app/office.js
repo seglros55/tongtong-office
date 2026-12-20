@@ -30,7 +30,7 @@ function deskShown(k) {
 }
 
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d'); // settings.js가 작은 그림을 그릴 때 잠깐 바꾼다
 let S = 2, cfg = null;
 let D = 2; // 그림 배율(크게 보기면 커진다). 누른 자리는 화면 단위라 S로 나눈다.
 

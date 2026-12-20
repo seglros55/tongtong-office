@@ -19,7 +19,7 @@ async function loadBooks() {
 }
 
 function toggleShelf(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); viewCard.hidden = true; }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleSettings(false); viewCard.hidden = true; }
   if (open === !shelfPanel.hidden) return;
   shelfPanel.hidden = !open;
   if (open) shelfList(); else { turnPage = null; shelfBody.replaceChildren(); }

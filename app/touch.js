@@ -29,7 +29,7 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); }
   arcadePanel.hidden = !open;
   seatPlayer();
 }

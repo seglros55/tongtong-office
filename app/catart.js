@@ -1,4 +1,4 @@
-// 고양이 그림: 자세별 고양이, 밥그릇, 츄르통, 간식, 하트, 야옹. 그리기만 하고 움직임은 cat.js가 맡는다.
+// 고양이와 강아지 그림: 자세별 모습, 밥그릇, 츄르통, 간식, 하트, 야옹과 멍멍. 그리기만 하고 움직임은 cat.js가 맡는다.
 // 글자 한 칸이 1픽셀이다. 글자가 가리키는 색은 CAT_FUR에 있고, 실제 색은 room.js의 PALETTE에 있다.
 'use strict';
 
@@ -7,25 +7,80 @@ const MEALS = { churu: { ms: 4500, speed: 95 }, bowl: { ms: 6000, speed: 55 }, s
 const BOWL = { x: 303, y: 90 }, CHURU = { x: 314, y: 84 }; // 방의 밥그릇과 츄르통(발 기준)
 const TOWER = { x: 309, y: 174, top: 134 }; // 캣타워(발 기준)와 고양이가 눕는 꼭대기 높이
 
-// 털색: orange는 치즈 고양이, blue는 러시안 블루 「황제」(줄무늬가 거의 안 보이고 초록 눈), white는 하얀 고양이(분홍 귀와 코, 올리브색 눈)
+// 고를 수 있는 친구들(환경설정 창은 settings.js). 한 줄 더하면 손님 화면에도 나온다. 열쇠는 영어 소문자만.
+// o 바탕, d 무늬, w 배와 주둥이, p 귀와 볼. 나머지는 안 적으면 FUR_ELSE를 따른다. pale: 띠 모드에서 어떤 배경에서도 보이게 테두리를 깐다
 const CAT_FUR = {
-  orange: { o: 'cat', d: 'catDark', w: 'catLight', p: 'catPink', collar: 'bad' },
-  blue: { o: 'blueCat', d: 'blueCatDark', w: 'blueCatLight', p: 'blueCatPink', collar: 'ribbon', eye: 'blueCatEye' },
-  white: { o: 'whiteCat', d: 'whiteCatDark', w: 'snow', p: 'whiteCatPink', collar: 'pinDesk', eye: 'whiteCatEye' },
-  whiteEdge: { o: 'snowEdge', d: 'snowEdge', w: 'snowEdge', p: 'snowEdge', collar: 'snowEdge', edge: true }, // 띠 모드에서 하얀 고양이 뒤에 깔 테두리
+  orange: { name: '치즈 고양이', o: 'cat', d: 'catDark', w: 'catLight', p: 'catPink', collar: 'bad' },
+  blue: { name: '러시안 블루', o: 'blueCat', d: 'blueCatDark', w: 'blueCatLight', p: 'blueCatPink', collar: 'ribbon', eye: 'blueCatEye' },
+  white: { name: '하얀 고양이', o: 'whiteCat', d: 'whiteCatDark', w: 'furWhite', p: 'whiteCatPink', collar: 'pinDesk', eye: 'whiteCatEye', pale: true },
+  tabby: { name: '고등어 고양이', o: 'tabby', d: 'tabbyDark', w: 'tabbyLight', p: 'catPink', collar: 'plant', eye: 'tabbyEye' },
+  calico: { name: '삼색 고양이', o: 'calico', d: 'cat', w: 'furWhite', p: 'catPink', collar: 'ramen', l: 'cat', r: 'calicoDark', t: 'calicoDark', v: 'cat', pale: true },
+  tuxedo: { name: '턱시도 고양이', o: 'tux', d: 'tux', w: 'furWhite', p: 'catPink', collar: 'bad', eye: 'tuxEye', pale: true },
+  siam: { name: '샴 고양이', o: 'siam', d: 'siam', w: 'catLight', p: 'siamPink', collar: 'pinDesk', eye: 'siamEye', l: 'siamDark', r: 'siamDark', m: 'siamDark', k: 'siamDark', t: 'siamDark', v: 'siamDark', f: 'siamDark' },
+  shiba: { name: '시바견', dog: 'up', tail: 'roll', o: 'shiba', d: 'shibaDark', w: 'dogLight', p: 'dogPink', collar: 'ramen' },
+  corgi: { name: '웰시코기', dog: 'up', tail: 'stub', low: 1, o: 'corgi', d: 'corgiDark', w: 'furWhite', p: 'dogPink', collar: 'pinDesk', b: 'furWhite' },
+  poodle: { name: '푸들', dog: 'curl', tail: 'pom', o: 'poodle', d: 'poodleDark', w: 'poodleLight', p: 'dogPink', collar: 'pinMcp' },
+  maltese: { name: '말티즈', dog: 'curl', tail: 'pom', o: 'maltese', d: 'malteseDark', w: 'furWhite', p: 'dogPink', collar: 'pinMcp', bow: 'ramen', pale: true },
+  golden: { name: '골든 리트리버', dog: 'flop', tail: 'wag', o: 'golden', d: 'goldenDark', w: 'goldenLight', p: 'dogPink', collar: 'plant' },
+  beagle: { name: '비글', dog: 'flop', tail: 'wag', o: 'beagle', d: 'beagleEar', w: 'furWhite', p: 'dogPink', collar: 'bad', b: 'furWhite', s: 'beagleDark' },
+  dachshund: { name: '닥스훈트', dog: 'flop', tail: 'wag', low: 1, o: 'dachs', d: 'dachsDark', w: 'dachsLight', p: 'dogPink', collar: 'hand' },
+  husky: { name: '허스키', dog: 'up', tail: 'roll', o: 'husky', d: 'huskyDark', w: 'furWhite', p: 'dogPink', collar: 'ramen', eye: 'huskyEye', b: 'huskyDark', s: 'huskyDark', c: 'furWhite' },
 };
-let CAT_INK = CAT_FUR.orange; // 지금 그리는 고양이(drawCatAt이 바꾼다)
+// l, r 양쪽 귀, m 얼굴 가운데, k 주둥이, b 이마 줄, c 강아지 볼, s 강아지 등, t 꼬리, v 꼬리 끝, f 발. 코(n)는 눈과 같은 색
+const FUR_ELSE = { l: 'o', r: 'o', m: 'o', k: 'w', b: 'o', c: 'o', s: 'o', t: 'o', v: 'w', f: 'w' };
+let CAT_INK = CAT_FUR.orange, CAT_EDGE = false; // 지금 그리는 친구(drawCatAt이 바꾼다)
+function furInk(k) { return CAT_EDGE ? C.snowEdge : C[CAT_INK[k] || CAT_INK[FUR_ELSE[k]] || 'bubbleText']; }
+function isDog(c) { return Boolean(CAT_FUR[c.coat].dog); }
+// 모두를 부르는 말. 셋 다 받침이 없어서 「가」, 「를」이 그대로 붙는다
+function petWord(list) { return list.every(isDog) ? '강아지' : list.some(isDog) ? '동물 친구' : '고양이'; }
+function careText(what, list) {
+  const w = petWord(list);
+  return { pet: `${w}를 쓰다듬었어요`, bowl: `${w} 밥을 담았어요`, churu: `${w}에게 츄르를 내밀었어요`, snack: `${w}에게 간식을 줬어요`, call: `${w}들을 불러 모았어요`, order: `${w} 밥을 주문했어요` }[what];
+}
 // 얼굴은 늘 앞을 본다
 const CAT_HEAD = [
-  'oo.....oo',
-  'opo...opo',
+  'll.....rr',
+  'lpl...rpr',
+  'llododorr',
   'ooododooo',
-  'ooododooo',
-  'ooooooooo',
-  'ooooooooo',
-  'oowwpwwoo',
-  '.owwwwwo.',
+  'ooommmooo',
+  'oommmmmoo',
+  'ookkpkkoo',
+  '.okkkkko.',
 ];
+// 강아지 얼굴: 쫑긋한 귀, 늘어진 귀, 곱슬 털. 뒤의 둘은 양옆으로 한 칸씩 넓다
+const DOG_HEADS = {
+  up: [
+    '.o.....o.',
+    'opo...opo',
+    'ooobbbooo',
+    'owooboowo',
+    'coooboooc',
+    'coooboooc',
+    'wwwnnnwww',
+    '.wwwnwww.',
+  ],
+  flop: [
+    '...obbbo...',
+    '.doobbbood.',
+    'ddoobbboodd',
+    'ddooobooodd',
+    'ddooobooodd',
+    'ddoowwwoodd',
+    'ddwwnnnwwdd',
+    '.d.wwnww.d.',
+  ],
+  curl: [
+    '...oo.oo...',
+    '..oodoooo..',
+    '.oooooodoo.',
+    'ddodooooodd',
+    'dddoooooddd',
+    'dddowwwoddd',
+    'ddwwnnnwwdd',
+    '.ddwwnwwdd.',
+  ],
+};
 const CAT_SIT = [
   '..oooooo.',
   '.doowwwo.',
@@ -51,6 +106,31 @@ const CAT_CURL = [
   'oooooooooooooo..',
   'oddooddooddww...',
 ];
+const DOG_SIT = [
+  '..oooooo.',
+  '.soowwwo.',
+  '.ssowwwoo',
+  'sssowwwoo',
+  'sssowwwoo',
+  'ssoowowoo',
+  'ooowwoww.',
+];
+const DOG_SIDE = [
+  '.sssssssoooo',
+  'ssssssssoooo',
+  'ossssssooooo',
+  'oooooooooooo',
+  '.owwwwwwwwo.',
+];
+const DOG_CURL = [
+  '.....sssss......',
+  '...sssssssoo....',
+  '..sssssssooooo..',
+  '.sssssssoooooooo',
+  '.osssssoooooooo.',
+  'oooooooooooooo..',
+  'oooooooooooww...',
+];
 function catGrid(rows, x, y) {
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) { // 같은 색이 이어지면 한 번에 칠한다
@@ -58,28 +138,31 @@ function catGrid(rows, x, y) {
       if (c === '.') continue;
       let n = 1;
       while (row[i + n] === c) n++;
-      rect(x + i, y + j, n, 1, C[CAT_INK[c]]);
+      rect(x + i, y + j, n, 1, furInk(c));
       i += n - 1;
     }
   });
 }
 // 얼굴과 표정. eyes: open, shut(졸림), happy(눈웃음)
 function catFace(x, y, eyes, t, tongue) {
-  catGrid(CAT_HEAD, x, y);
+  const dog = CAT_INK.dog;
+  if (dog) catGrid(DOG_HEADS[dog], dog === 'up' ? x : x - 1, y); else catGrid(CAT_HEAD, x, y);
+  if (CAT_INK.bow && !decor.tree) { rect(x + 1, y - 2, 3, 3, furInk('bow')); rect(x + 5, y - 2, 3, 3, furInk('bow')); rect(x + 4, y - 1, 1, 1, C.hand); } // 머리끈
   if (eyes === 'open' && t % 3700 < 130) eyes = 'shut'; // 가끔 깜빡
-  if (eyes === 'open' && CAT_INK.eye) { rect(x + 1, y + 4, 2, 2, C[CAT_INK.eye]); rect(x + 6, y + 4, 2, 2, C[CAT_INK.eye]); rect(x + 2, y + 4, 1, 2, C.bubbleText); rect(x + 6, y + 4, 1, 2, C.bubbleText); }
-  else if (eyes === 'open') { rect(x + 2, y + 4, 1, 2, C.bubbleText); rect(x + 6, y + 4, 1, 2, C.bubbleText); }
-  else if (eyes === 'shut') { rect(x + 1, y + 5, 2, 1, C.bubbleText); rect(x + 6, y + 5, 2, 1, C.bubbleText); }
+  const e = y + (dog ? 3 : 4); // 강아지는 코가 커서 눈이 한 칸 위
+  if (eyes === 'open' && CAT_INK.eye) { rect(x + 1, e, 2, 2, C[CAT_INK.eye]); rect(x + 6, e, 2, 2, C[CAT_INK.eye]); rect(x + 2, e, 1, 2, C.bubbleText); rect(x + 6, e, 1, 2, C.bubbleText); }
+  else if (eyes === 'open') { rect(x + 2, e, 1, 2, C.bubbleText); rect(x + 6, e, 1, 2, C.bubbleText); }
+  else if (eyes === 'shut') { rect(x + 1, e + 1, 2, 1, C.bubbleText); rect(x + 6, e + 1, 2, 1, C.bubbleText); }
   else { // ^ ^
-    for (const ex of [x + 1, x + 5]) { rect(ex + 1, y + 4, 1, 1, C.bubbleText); rect(ex, y + 5, 1, 1, C.bubbleText); rect(ex + 2, y + 5, 1, 1, C.bubbleText); }
-    rect(x, y + 6, 2, 1, C[CAT_INK.p]); rect(x + 7, y + 6, 2, 1, C[CAT_INK.p]);
+    for (const ex of [x + 1, x + 5]) { rect(ex + 1, e, 1, 1, C.bubbleText); rect(ex, e + 1, 1, 1, C.bubbleText); rect(ex + 2, e + 1, 1, 1, C.bubbleText); }
+    rect(x, y + 6, 2, 1, furInk('p')); rect(x + 7, y + 6, 2, 1, furInk('p'));
   }
-  if (tongue) rect(x + 4, y + 7, 2, 2, C.ramen);
-  if (decor.tree && !CAT_INK.edge) { // 겨울 테마면 산타 모자
+  if (tongue) rect(x + (dog ? 3 : 4), y + (dog ? 8 : 7), dog ? 3 : 2, 2, C.ramen);
+  if (decor.tree && !CAT_EDGE) { // 겨울 테마면 산타 모자
     rect(x + 2, y, 5, 2, C.snow); rect(x + 3, y - 2, 4, 2, C.ramen); rect(x + 4, y - 3, 3, 1, C.ramen); rect(x + 6, y - 4, 2, 2, C.snow);
   }
 }
-function catCollar(x, y) { rect(x + 2, y + 8, 5, 1, C[CAT_INK.collar]); rect(x + 4, y + 8, 1, 2, C.hand); } // 얼굴 바로 아래 방울 목줄
+function catCollar(x, y) { rect(x + 2, y + 8, 5, 1, furInk('collar')); rect(x + 4, y + 8, 1, 2, C.hand); } // 얼굴 바로 아래 방울 목줄
 
 // 캣타워: 받침, 삼줄 감은 기둥, 숨숨집, 꼭대기 방석, 달랑거리는 방울
 function drawTower(t) {
@@ -98,40 +181,53 @@ function onTower(x, y) { return Math.abs(x - TOWER.x) < 2 && Math.abs(y - TOWER.
 // 그리는 순서: 꼭대기에 있으면 캣타워보다 나중에
 function towerY(x, y) { return onTower(x, y) ? TOWER.y + 0.5 : y; }
 
-// 고양이 한 마리. 발 기준 (x, y). pose: walk, sleep, pet, sit, poke, eat, lick
-function drawCatAt(x, y, dir, pose, t, coat = 'orange') {
-  CAT_INK = CAT_FUR[coat];
-  const f = Math.floor(t / 140) % 2, slow = Math.floor(t / 600) % 2;
+// 한 마리. 발 기준 (x, y). pose: walk, sleep, pet, sit, poke, eat, lick. edge: 모양 그대로 테두리 색으로만
+function drawCatAt(x, y, dir, pose, t, coat = 'orange', edge = false) {
+  CAT_INK = CAT_FUR[coat]; CAT_EDGE = edge;
+  const dog = CAT_INK.dog, low = CAT_INK.low || 0; // low: 다리가 짧다
+  const f = Math.floor(t / 140) % 2, slow = Math.floor(t / 600) % 2, wag = Math.floor(t / 170) % 2;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(dir < 0 ? -1 : 1, 1);
-  const legs = (list) => { for (const [lx, up] of list) { rect(lx, -3, 2, 2 - up, C[CAT_INK.o]); rect(lx, -1 - up, 2, 1, C[CAT_INK.w]); } };
-  const tailUp = () => { // 치켜든 꼬리, 끝이 살랑
-    rect(-8, -11, 2, 5, C[CAT_INK.o]); rect(slow ? -9 : -8, -13, 2, 2, C[CAT_INK.o]); rect(slow ? -10 : -8, -15, 2, 2, C[CAT_INK.w]);
+  const legs = (list) => { for (const [lx, up] of list) { rect(lx, -3, 2, 2 - up, furInk('o')); rect(lx, -1 - up, 2, 1, furInk('f')); } };
+  const tailUp = () => {
+    if (dog) return dogTail(-8, -8 + low, wag);
+    rect(-8, -11, 2, 5, furInk('t')); rect(slow ? -9 : -8, -13, 2, 2, furInk('t')); rect(slow ? -10 : -8, -15, 2, 2, furInk('v')); // 치켜든 꼬리, 끝이 살랑
   };
+  const side = dog ? DOG_SIDE : CAT_SIDE;
   if (pose === 'walk') {
     tailUp();
     legs(f ? [[-6, 0], [-3, 1], [0, 1], [3, 0]] : [[-7, 1], [-4, 0], [1, 0], [3, 1]]);
-    catGrid(CAT_SIDE, -8, -8);
-    catCollar(0, -14 + f); catFace(0, -14 + f, 'open', t);
+    catGrid(side, -8, -8 + low);
+    catCollar(0, -14 + f + low); catFace(0, -14 + f + low, 'open', t);
   } else if (pose === 'eat' || pose === 'lick') {
     tailUp();
     legs([[-7, 0], [-4, 0], [1, 0], [3, 0]]);
-    catGrid(CAT_SIDE, -8, -8);
+    catGrid(side, -8, -8 + low);
     if (pose === 'eat') catFace(1, -10 + f, 'shut', t);
-    else { catCollar(1, -13); catFace(1, -13, 'happy', t, f); }
+    else { catCollar(1, -13 + low); catFace(1, -13 + low, 'happy', t, f); }
   } else if (pose === 'sleep' || pose === 'pet') {
     const breath = pose === 'sleep' && Math.floor(t / 1100) % 2;
-    catGrid(CAT_CURL, -9, -7);
-    if (breath) rect(-3, -8, 4, 1, C[CAT_INK.o]); // 숨 쉬면 등이 부푼다
-    if (pose === 'pet') { catCollar(-1, -11 - f); catFace(-1, -11 - f, 'happy', t); } else catFace(-1, -8, 'shut', t);
+    if (dog && pose === 'pet') dogTail(-9, -5, wag);
+    catGrid(dog ? DOG_CURL : CAT_CURL, -9, -7);
+    if (breath) rect(-3, -8, 4, 1, furInk('s')); // 숨 쉬면 등이 부푼다
+    if (pose === 'pet') { catCollar(-1, -11 - f); catFace(-1, -11 - f, 'happy', t, dog); } else catFace(-1, -8, 'shut', t);
   } else {
-    rect(-7, -2, 4, 2, C[CAT_INK.o]); rect(-8, slow ? -4 : -3, 2, 2, C[CAT_INK.o]); rect(slow ? -9 : -10, slow ? -6 : -3, 2, 2, C[CAT_INK.w]); // 바닥에서 살랑이는 꼬리
-    catGrid(CAT_SIT, -5, -7);
-    if (pose === 'poke' && Math.floor(t / 1600) % 2) { rect(2, f ? -6 : -5, 4, 2, C[CAT_INK.o]); rect(6, f ? -6 : -5, 2, 2, C[CAT_INK.w]); }
+    if (dog) dogTail(-6, -4, slow);
+    else { rect(-7, -2, 4, 2, furInk('t')); rect(-8, slow ? -4 : -3, 2, 2, furInk('t')); rect(slow ? -9 : -10, slow ? -6 : -3, 2, 2, furInk('v')); } // 바닥에서 살랑이는 꼬리
+    catGrid(dog ? DOG_SIT : CAT_SIT, -5, -7);
+    if (pose === 'poke' && Math.floor(t / 1600) % 2) { rect(2, f ? -6 : -5, 4, 2, furInk('o')); rect(6, f ? -6 : -5, 2, 2, furInk('f')); }
     catCollar(-5, -14); catFace(-5, -14, 'open', t);
   }
   ctx.restore();
+}
+// 강아지 꼬리. (x, y)는 엉덩이 위쪽. roll 말린 꼬리, wag 살랑살랑, pom 방울, stub 짧은 꼬리
+function dogTail(x, y, wag) {
+  const kind = CAT_INK.tail;
+  if (kind === 'roll') { rect(x - 1, y - 3, 2, 5, furInk('t')); rect(x, y - 5, 4, 2, furInk('t')); rect(x + 3, y - 4 + wag, 2, 2, furInk('v')); rect(x + 1, y - 3, 2, 1, furInk('v')); }
+  else if (kind === 'pom') { rect(x - 1, y - 2, 2, 3, furInk('t')); rect(x - 3 + wag, y - 5, 4, 4, furInk('t')); rect(x - 2 + wag, y - 6, 2, 1, furInk('t')); rect(x - 2 + wag, y - 4, 1, 1, furInk('v')); }
+  else if (kind === 'stub') rect(x - 1, y - wag, 2, 2, furInk('v'));
+  else { rect(x - 1, y - 1, 2, 3, furInk('t')); rect(x - 3 + wag, y - 3, 2, 3, furInk('t')); rect(x - 4 + wag * 2, y - 5, 2, 2, furInk('v')); }
 }
 
 // 이름표: 마우스를 올리거나 쓰다듬을 때 발밑에
@@ -153,14 +249,15 @@ function drawHeart(x, y, left) {
   rect(x, y + 1, 7, 2, C.ramen); rect(x + 1, y + 3, 5, 1, C.ramen); rect(x + 2, y + 4, 3, 1, C.ramen); rect(x + 3, y + 5, 1, 1, C.ramen);
   rect(x + 1, y + 1, 1, 1, C.catLight);
 }
-function drawMeow(x, y) {
+function drawMeow(x, y, dog) {
+  const say = dog ? '멍멍' : '야옹';
   ctx.save(); ctx.font = `700 5px ${FONT}`; ctx.textAlign = 'center';
-  const w = Math.ceil(ctx.measureText('야옹').width / 2) * 2 + 6;
+  const w = Math.ceil(ctx.measureText(say).width / 2) * 2 + 6;
   x = Math.round(x); y = Math.round(y);
   const l = x - w / 2;
   rect(l + 1, y - 10, w - 2, 9, C.bubbleText); rect(l, y - 9, w, 7, C.bubbleText); rect(x - 1, y - 1, 3, 1, C.bubbleText); // 테두리
   rect(l + 1, y - 9, w - 2, 7, C.hand); rect(x, y - 2, 1, 1, C.hand);
-  ctx.fillStyle = C.bubbleText; ctx.fillText('야옹', x, y - 3.7); ctx.restore();
+  ctx.fillStyle = C.bubbleText; ctx.fillText(say, x, y - 3.7); ctx.restore();
 }
 
 // 밥그릇(사료는 먹는 만큼 줄어든다)

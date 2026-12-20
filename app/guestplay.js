@@ -30,7 +30,6 @@ const gemperor = { ...gcat, path: [], meals: [], coat: 'blue', name: '황제' };
 const gsnowy = { ...gcat, path: [], meals: [], coat: 'white', name: '' }; // 하얀 고양이
 const gcats = [gcat, gemperor, gsnowy]; // 방장 화면(cat.js)과 같은 차례
 const careAt = {}; // 무엇 → 마지막 때
-const CARE_NEWS = { pet: '고양이를 쓰다듬었어요', bowl: '고양이 밥을 담았어요', churu: '고양이에게 츄르를 내밀었어요', snack: '고양이에게 간식을 줬어요', call: '고양이들을 불러 모았어요' };
 const CARE_GAP = { pet: 1500, snack: 4000, churu: 10000, bowl: 10000, call: 8000 };
 function onCat(m) {
   catMove(gcat, m);
@@ -47,10 +46,11 @@ function catMove(c, m) {
     if (path.length) path = [...path.slice(0, -1), side]; else at = side;
   }
   if (!c.on) Object.assign(c, at);
-  if (typeof m.name === 'string' && m.name !== c.name) { // 방장이 지어 준 이름
-    c.name = m.name;
+  const coat = Object.hasOwn(CAT_FUR, m.coat || '') ? m.coat : c.coat;
+  if (typeof m.name === 'string' && (m.name !== c.name || coat !== c.coat || !c.on)) { // 방장이 고른 친구와 지어 준 이름
+    c.name = m.name; c.coat = coat;
     const b = document.querySelectorAll('[data-care="pet"]')[gcats.indexOf(c)];
-    b.textContent = c !== gcat ? `${c.name || (c === gsnowy ? '하얀 고양이' : '파란 고양이')} 쓰다듬기` : `🐱 ${c.name ? `${c.name} ` : ''}쓰다듬기`;
+    b.textContent = `${isDog(c) ? '🐶' : '🐱'} ${c.name || CAT_FUR[c.coat].name} 쓰다듬기`;
   }
   Object.assign(c, { on: true, pose: m.pose, speed: m.speed, host: m.host, meow: m.meow, end: m.dir, petUntil: m.pet ? t + m.pet : 0,
     meals: m.meals.map((k) => ({ kind: k.kind, x: k.x, y: k.y, at: (c.meals.find((o) => o.kind === k.kind && Math.abs(o.x - k.x) < 1) || { at: t }).at, eatAt: k.eat >= 0 ? t - k.eat : 0 })) });
@@ -99,14 +99,14 @@ function oneCat(c, t) {
   return { y: d ? d.y + 1.5 : towerY(c.x, c.y), f: () => {
     drawCatAt(c.x, c.y, c.dir, pose, t, c.coat);
     if (pet) drawHeart(c.x, c.y - 19, Math.min(PET_MS, c.petUntil - t));
-    else if (c.meow && !c.path.length) drawMeow(c.x - c.dir * 15, c.y - 9);
+    else if (c.meow && !c.path.length) drawMeow(c.x - c.dir * 15, c.y - 9, isDog(c));
     else if (pose === 'sleep' && Math.floor(t / 700) % 3) { ctx.save(); ctx.font = `600 5px ${FONT}`; ctx.fillStyle = C.text; ctx.fillText('z', c.x + 9 * c.dir, c.y - 11 - (t / 400) % 4); ctx.restore(); }
   } };
 }
 let catHover = null;
-const CARED = { bowl: '밥그릇을 채웠어요', churu: '츄르를 내밀었어요. 고양이가 뛰어와요', snack: '간식을 놓았어요', pet: '', call: '고양이들이 캣타워로 모여요' };
+const CARED = { bowl: () => '밥그릇을 채웠어요', churu: () => `츄르를 내밀었어요. ${petWord(gcats)}가 뛰어와요`, snack: () => '간식을 놓았어요', pet: () => '', call: () => `${petWord(gcats)}들이 캣타워로 모여요` };
 async function careFor(what, c = gcat) {
-  if (!c.on) return playSay(c.name ? `${josa(c.name, '이', '가')} 아직 안 보여요` : '고양이가 아직 안 보여요');
+  if (!c.on) return playSay(c.name ? `${josa(c.name, '이', '가')} 아직 안 보여요` : `${petWord(gcats)}가 아직 안 보여요`);
   const left = CARE_GAP[what] - (now() - (careAt[what] || 0));
   if (left > 0) return what === 'pet' ? undefined : playSay(`${Math.ceil(left / 1000)}초 뒤에 또 줄 수 있어요`);
   const empty = (what === 'bowl' || what === 'churu') && larder[what] <= 0;
@@ -116,7 +116,7 @@ async function careFor(what, c = gcat) {
     const side = c.x > 24 ? -13 : 13;
     walkMe({ act: '', x: Math.round(c.x + side), y: Math.round(Math.max(70, c.y)) });
   }
-  if (await post({ type: 'catdo', do: what, cat: gcats.indexOf(c) + 1 })) { playSay(empty ? '다 떨어져서 주문했어요. 곧 택배가 와요' : CARED[what]); news(me, empty ? '고양이 밥을 주문했어요' : what === 'pet' && c.name ? `${josa(c.name, '을', '를')} 쓰다듬었어요` : CARE_NEWS[what]); }
+  if (await post({ type: 'catdo', do: what, cat: gcats.indexOf(c) + 1 })) { playSay(empty ? '다 떨어져서 주문했어요. 곧 택배가 와요' : CARED[what]()); news(me, empty ? careText('order', gcats) : what === 'pet' && c.name ? `${josa(c.name, '을', '를')} 쓰다듬었어요` : careText(what, gcats)); }
 }
 
 // ---- 게임기 TV: 고른 게임을 방 위에 겹쳐 띄운다. 하는 동안 내 캐릭터는 소파에 앉아 조종기를 잡는다 ----

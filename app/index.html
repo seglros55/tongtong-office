@@ -37,6 +37,7 @@
   #renewBtn.busy { animation: renew 1s linear infinite; }
   @keyframes renew { to { transform: rotate(360deg); } }
   #shareBtn.wait .sw { opacity: .5; }
+  @media (max-width: 600px) { #bar { gap: 3px; padding-left: 6px; } #bar .barbtn { padding: 0 4px; } #bar .winbtn { width: 20px; padding: 0; } #bar > span:first-child:has(+ #wait:not([hidden])) { display: none; } } /* 좁은 창에서도 닫기 단추가 밀려나지 않게 */
   #infoActs { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
   #infoActs:empty { display: none; }
   #infoActs .mini { border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; color: #2a2639; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 7px; cursor: pointer; }
@@ -194,6 +195,20 @@
   #shelf .mini.on, #shelf .acts .done { background: #ffd23f; }
   #shelf .title, #shelf textarea { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 5px 8px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; font: 13px/1.6 Pretendard, 'Malgun Gothic', sans-serif; resize: none; user-select: text; }
   #shelf .title { font-weight: 700; }
+  /* 환경설정(settings.js): 같이 사는 친구 고르기 */
+  #settings { width: 480px; max-height: calc(100vh - 42px); }
+  #settings canvas { position: static; width: 44px; height: 40px; }
+  #settings .petface canvas { width: 66px; height: 60px; margin: -6px 0 -2px; }
+  #petCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+  .petcard { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+  .petface, .petkind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border: 2px solid #2a2639; border-radius: 5px; background: #e9dcc4; color: #2a2639; font: 700 11px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .petface:hover, .petkind:hover { background: #f5e6b8; }
+  .petface.on, .petkind.on { background: #ffd23f; }
+  .petface:active, .petkind:active { background: #e0b85a; }
+  .petcard input { width: 100%; box-sizing: border-box; padding: 3px 6px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; text-align: center; font: 600 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  .petcard small { color: #6a6080; font-size: 10.5px; }
+  .petgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
+  .petkind { font-weight: 600; font-size: 10px; line-height: 1.2; justify-content: flex-start; word-break: keep-all; background: #f3ead8; }
   .pad { display: flex; gap: 8px; margin-top: 6px; }
   .pad canvas { position: static; flex: none; width: 280px; height: 168px; border: 2px solid #2a2639; border-radius: 3px; cursor: crosshair; touch-action: none; }
   .pad .side { flex: 1; min-width: 0; }
@@ -270,7 +285,7 @@
 <body>
   <canvas id="c"></canvas>
   <div class="grip" data-e="n"></div><div class="grip" data-e="s"></div><div class="grip" data-e="e"></div><div class="grip" data-e="w"></div><div class="grip" data-e="nw"></div><div class="grip" data-e="ne"></div><div class="grip" data-e="sw"></div><div class="grip" data-e="se"></div>
-  <div id="bar"><span>통통사무실</span><span id="wait" hidden></span><span id="toast"></span><button id="talkBtn" class="barbtn" title="채팅 쓰기" hidden><svg class="ico" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h11v1h-11zM1 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM3 2h7v1h-7zM13 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM3 4h5v1h-5zM11 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM9 6h1v1h-1zM1 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM8 8h2v1h-2zM13 8h1v1h-1zM1 9h1v1h-1zM13 9h1v1h-1zM2 10h11v1h-11zM3 11h2v1h-2zM3 12h1v1h-1z"/><path fill="#ff9f43" d="M14 2h1v1h-1zM13 3h2v1h-2zM12 4h2v1h-2zM11 5h2v1h-2zM10 6h2v1h-2zM10 7h1v1h-1z"/></svg>채팅</button><button id="shareBtn" class="barbtn" role="switch" aria-checked="false"><span id="shareWord">공유</span><i class="sw"></i></button><button id="linkBtn" class="barbtn" title="초대 링크를 다시 복사해요" hidden>링크 복사</button><button id="soundBtn" class="barbtn">🔔</button><button id="autoBtn" class="barbtn" title="세션이 시작되면 이 창을 자동으로 띄워요">자동</button><button id="stripBtn" class="barbtn" title="띠 모드: 작업 표시줄 위에 직원만 세워요">띠</button><button id="renewBtn" class="barbtn winbtn" title="새 버전을 받아서 다시 켜요" aria-label="새 버전으로 다시 켜기">↻</button><button id="minBtn" class="barbtn winbtn" title="작게 내리기">–</button><button id="bigBtn" class="barbtn winbtn" title="크게 보기">□</button><button id="close" title="닫기">×</button></div>
+  <div id="bar"><span>통통사무실</span><span id="wait" hidden></span><span id="toast"></span><button id="talkBtn" class="barbtn" title="채팅 쓰기" hidden><svg class="ico" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h11v1h-11zM1 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM3 2h7v1h-7zM13 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM3 4h5v1h-5zM11 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM9 6h1v1h-1zM1 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM8 8h2v1h-2zM13 8h1v1h-1zM1 9h1v1h-1zM13 9h1v1h-1zM2 10h11v1h-11zM3 11h2v1h-2zM3 12h1v1h-1z"/><path fill="#ff9f43" d="M14 2h1v1h-1zM13 3h2v1h-2zM12 4h2v1h-2zM11 5h2v1h-2zM10 6h2v1h-2zM10 7h1v1h-1z"/></svg>채팅</button><button id="shareBtn" class="barbtn" role="switch" aria-checked="false"><span id="shareWord">공유</span><i class="sw"></i></button><button id="linkBtn" class="barbtn" title="초대 링크를 다시 복사해요" hidden>링크 복사</button><button id="soundBtn" class="barbtn">🔔</button><button id="autoBtn" class="barbtn" title="세션이 시작되면 이 창을 자동으로 띄워요">자동</button><button id="stripBtn" class="barbtn" title="띠 모드: 작업 표시줄 위에 직원만 세워요">띠</button><button id="setBtn" class="barbtn winbtn" title="환경설정" aria-label="환경설정"><svg class="ico" style="margin:0" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h3v2h2v-1h2v2h-1v2h2v3h-2v2h1v2h-2v-1h-2v2h-3v-2h-2v1h-2v-2h1v-2h-2v-3h2v-2h-1v-2h2v1h2zM5 5v3h3v-3z" fill-rule="evenodd"/></svg></button><button id="renewBtn" class="barbtn winbtn" title="새 버전을 받아서 다시 켜요" aria-label="새 버전으로 다시 켜기">↻</button><button id="minBtn" class="barbtn winbtn" title="작게 내리기">–</button><button id="bigBtn" class="barbtn winbtn" title="크게 보기">□</button><button id="close" title="닫기">×</button></div>
   <div id="stripSign" hidden><div><b id="stripClock"></b><span id="stripCount"></span></div><div><button id="stripRoom" title="방 모습으로 돌아가기">방으로</button><button id="stripNext" title="다른 모니터로 옮기기">모니터</button><button id="stripPin">고정</button><button id="stripClose" title="닫기">×</button></div></div>
   <div id="catName" hidden><input id="catNameInput" maxlength="10"><div id="catNameHint"></div></div>
   <div id="card" hidden>
@@ -300,6 +315,10 @@
   <div id="shelf" class="sheet" hidden>
     <div class="top"><b id="shelfTitle">내 책장</b><span id="shelfCount" class="count"></span><button id="shelfBack" class="mini" hidden>책장으로</button><button id="shelfClose" class="close" title="닫기">×</button></div>
     <div id="shelfBody" class="body"></div>
+  </div>
+  <div id="settings" class="sheet" hidden>
+    <div class="top"><b>환경설정</b><span class="count">같이 사는 친구</span><button id="setClose" class="close" title="닫기">×</button></div>
+    <div class="body"><div id="petCards"></div><div id="petPick"></div></div>
   </div>
   <div id="share" class="sheet" hidden>
     <div class="top"><b>동료 공유</b><span class="count" id="shareWhere">같은 와이파이</span><button id="shareClose" class="close" title="닫기">×</button></div>
@@ -332,5 +351,6 @@
   <script src="bgm.js"></script>
   <script src="touch.js"></script>
   <script src="bookshelf.js"></script>
+  <script src="settings.js"></script>
 </body>
 </html>
