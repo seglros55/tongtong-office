@@ -1,0 +1,93 @@
+// 손님 걷기: 바닥 아무 곳, 책장, 커피 머신, 창문, 소파. 앱(visit.js)과 손님 화면(guestplay.js)이 같이 쓴다.
+// 책상을 뚫고 다니지 않게 책상 사이 통로로 돌아간다.
+'use strict';
+
+const AISLES = [9, 81, 159, 237, 311]; // 책상 섬 사이 통로
+const CROSS = [84, 133, 174]; // 가로로 다닐 수 있는 길(책상 위, 두 줄 사이, 책상 아래)
+const ACTS = {
+  shelf: { x: 34, y: 76, text: '책 구경 중' },
+  coffee: { x: 160, y: 76, text: '커피 한 잔' },
+  window: { x: 241, y: 76, text: '창밖 구경 중' },
+  game: { text: '딱 한 판만!' }, // 제자리(소파)에 앉아서 한다
+  sofa: { text: '' }, // 제자리(소파)로 돌아가기
+};
+
+function aisle(x) { return AISLES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); }
+function walkBand(y) { return y <= 95 ? 0 : y >= 171 ? 2 : y >= 129 && y <= 137 ? 1 : -1; }
+
+// 누른 곳에서 가장 가까운, 설 수 있는 바닥
+function snapFloor(x, y) {
+  x = Math.max(6, Math.min(LW - 6, x)); y = Math.max(70, Math.min(176, y));
+  if (x > 296 && y > 137) y = 134; // 캣타워 자리
+  if (x > 160 && x < 188 && y < 86) y = 86; // 게임기 TV 앞
+  if (x > 182 && x < 236 && y < 84) y = 84; // 소파와 방명록 탁자 앞
+  const d = DESKS.find((k, i) => (typeof deskShown !== 'function' || deskShown(i)) && x > k.x - 2 && x < k.x + 57 && y > k.y - 13 && y < k.y + 22);
+  if (d) {
+    const to = [{ x, y: d.y - 14 }, { x, y: d.y + 23 }, { x: Math.max(6, d.x - 3), y }, { x: Math.min(LW - 6, d.x + 58), y }]
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    ({ x, y } = to);
+  }
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+function walkRoute(from, to) {
+  const a = walkBand(from.y), b = walkBand(to.y);
+  if (a >= 0 && a === b) {
+    if (a === 0 && Math.abs(from.x - to.x) > 12) return [{ x: from.x, y: CROSS[0] }, { x: to.x, y: CROSS[0] }, to];
+    return [to];
+  }
+  const out = [], there = aisle(to.x);
+  let here = there;
+  if (a >= 0) out.push({ x: from.x, y: CROSS[a] }, { x: here, y: CROSS[a] });
+  else {
+    here = aisle(from.x);
+    out.push({ x: here, y: from.y });
+    if (here !== there) {
+      const y = CROSS.reduce((p, q) => (Math.abs(q - from.y) < Math.abs(p - from.y) ? q : p));
+      out.push({ x: here, y }, { x: there, y });
+    }
+  }
+  if (b >= 0) out.push({ x: there, y: CROSS[b] }, { x: to.x, y: CROSS[b] }, to);
+  else out.push({ x: there, y: to.y }, to);
+  return out;
+}
+
+// 손님 제자리: 소파 셋, 그다음은 탕비실 바닥에 나란히
+function guestSeat(i) { return i < 3 ? { x: SOFA.x + 7 + Math.max(0, i) * 9, y: SOFA.y + 9 } : { x: 116 + ((i - 3) % 5) * 9, y: 80 + Math.floor((i - 3) / 5) * 8 }; }
+
+// 손님 명찰(찻잔과 이름)을 한꺼번에: 겹치면 왼쪽 사람부터 한 줄씩 아래로 내린다
+// faces: 책상에 앉은 사람들. 이름표가 얼굴을 가리게 되면 손님 머리 위로 올린다
+function drawGuestTags(tags, faces = []) { // [{ x, y, text, color }]
+  ctx.save(); ctx.font = `700 5px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const put = [];
+  for (const g of [...tags].sort((a, b) => a.x - b.x)) {
+    const w = Math.ceil(ctx.measureText(g.text).width) + 10;
+    const x = Math.max(1, Math.min(LW - w - 1, Math.round(g.x - w / 2)));
+    let y = Math.round(g.y + 2), hit;
+    if (faces.some((f) => x < f.x + 6 && x + w > f.x - 6 && y < f.y - 5 && y + 7 > f.y - 21)) y = Math.round(g.y - 30);
+    while ((hit = put.find((o) => x < o.x + o.w + 1 && x + w + 1 > o.x && y < o.y + 8 && y + 8 > o.y))) y = hit.y + 8;
+    put.push({ x, y, w });
+    rect(x, y, w, 7, g.color);
+    drawCup(x + 2, y + 2);
+    ctx.fillStyle = C.bubbleText; ctx.fillText(g.text, x + 7, y + 4);
+  }
+  ctx.restore();
+}
+
+// 이 손님이 설 곳. 같은 자리에 여럿이면 조금씩 비켜 선다
+function walkSpot(who, m) {
+  const a = ACTS[m.act];
+  if (!a) return { x: m.x, y: m.y };
+  return a.x ? { x: a.x + ((hash(who) % 5) - 2) * 4, y: a.y } : null;
+}
+
+// 걸어간 손님 그리기: 자리마다 하는 일이 다르다
+function drawVisitor(w, t, seated) {
+  if (w.arrive && !w.moving && !w.path.length) { say(w, w.arrive, true); w.arrive = ''; } // 도착하면 한마디
+  if (w.frozenUntil > t) return drawFrozen(w); // 눈사람(fun.js)
+  const act = w.roam && !w.moving ? w.roam.act : '';
+  const like = act === 'shelf' ? { spot: 'shelf' } : act === 'coffee' ? { spot: 'coffee', coffeeUntil: 1 } : null;
+  drawWalker(like ? Object.assign(Object.create(w), like) : w, t, seated);
+  if (act === 'game') { const x = Math.round(w.x), y = Math.round(w.y), press = Math.floor(t / 180) % 2; rect(x - 4, y - 9, 8, 3, C.metalDark); rect(x - 3 + press, y - 8, 1, 1, C.bad); rect(x + 2 - press, y - 8, 1, 1, C.hand); } // 조종기
+  if (act === 'window') { const x = Math.round(w.x), y = Math.round(w.y); rect(x - 3, y - 18, 6, 6, w.hair); if (w.look === 'f') rect(x - 4, y - 17, 8, 8, w.hair); } // 창을 보는 뒤통수
+}

@@ -1,0 +1,135 @@
+{
+  "logFile": "~/.tongtong-office/events.jsonl",
+  "maxLogBytes": 2000000,
+  "recentMinutes": 30,
+  "targetMaxChars": 40,
+  "scale": 2,
+  "pollMs": 400,
+  "coffeeSeconds": 12,
+  "newHireSeconds": 90,
+  "transcriptsDir": "~/.claude/projects",
+  "titleRefreshSeconds": 20,
+  "approvalPipe": "\\\\.\\pipe\\tongtong-office-approval",
+  "approvalSeconds": 25,
+  "approvalMaxChars": 120,
+  "sound": {
+    "permission": true,
+    "stop": false,
+    "volume": 0.4,
+    "bgmVolume": 0.6,
+    "conflict": true
+  },
+  "focusMode": false,
+  "theme": "winter",
+  "skyHours": {
+    "dawn": 6,
+    "day": 9,
+    "dusk": 17,
+    "night": 20
+  },
+  "departments": [
+    {
+      "name": "개발",
+      "alias": [
+        "Dev"
+      ],
+      "color": "#5aa0e0"
+    },
+    {
+      "name": "기획",
+      "alias": [
+        "Plan"
+      ],
+      "color": "#7ac46a"
+    },
+    {
+      "name": "마케팅",
+      "alias": [
+        "Marketing"
+      ],
+      "color": "#e0605a"
+    }
+  ],
+  "rainSeconds": 6,
+  "shredSeconds": 6,
+  "dexFile": "~/.tongtong-office/dex.json",
+  "dexBoardSlots": 12,
+  "mcpAlias": {},
+  "agentHats": {
+    "Explore": "#5ad0c4",
+    "Plan": "#e0b85a",
+    "general-purpose": "#b57ae0"
+  },
+  "agentHatOther": "#f4ecd8",
+  "lateHour": 22,
+  "deepLateHour": 2,
+  "contextLimit": 1000000,
+  "contextFull": 0.9,
+  "conflictSeconds": 120,
+  "meetingSeconds": 8,
+  "booksFile": "~/.tongtong-office/books.json",
+  "booksMax": 100,
+  "bookMaxChars": 5000,
+  "awardsFile": "~/.tongtong-office/awards.json",
+  "awardNoonHour": 12,
+  "planeSeconds": 1.5,
+  "msgMatchSeconds": 20,
+  "hireNoticeMinutes": 60,
+  "share": {
+    "file": "~/.tongtong-office/share.json",
+    "port": 47900,
+    "maxPeers": 2,
+    "heartbeatSeconds": 2,
+    "goneSeconds": 30,
+    "allowLocal": false,
+    "peerColor": "#9aa4b8",
+    "talkSeconds": 60,
+    "talkMaxChars": 100,
+    "talkShowChars": 40,
+    "talkGapSeconds": 1,
+    "chatFile": "~/.tongtong-office/chat.json",
+    "chatKeepDays": 3,
+    "chatMax": 500,
+    "mottoMaxChars": 100,
+    "noteMaxChars": 80,
+    "noteKeepHours": 24,
+    "guestMax": 3,
+    "webPort": 47901,
+    "linkHours": 24,
+    "appGuest": false,
+    "relayUrl": "",
+    "relayTokenFile": "~/.tongtong-office/relay-token",
+    "relayGuestMax": 9,
+    "relayBeatSeconds": 5,
+    "mottoShowChars": 12,
+    "prankGapSeconds": 30,
+    "prankMaxChars": 12,
+    "stickySeconds": 600,
+    "coffeeBoostSeconds": 60,
+    "ballMax": 6,
+    "viewerFacesMax": 5,
+    "cheerGapSeconds": 5,
+    "guestbookFile": "~/.tongtong-office/guestbook.json",
+    "guestbookMax": 20,
+    "guestbookMaxChars": 60
+  },
+  "keyStaleMinutes": 120,
+  "keyRepoColors": {},
+  "autoLaunch": true,
+  "autoLaunchPauseMinutes": 60,
+  "window": {
+    "maxScale": 6,
+    "hideKey": "Ctrl+Alt+O"
+  },
+  "cat": {
+    "meowSeconds": 10,
+    "comfortSeconds": 60
+  },
+  "strip": {
+    "scale": 3,
+    "height": 420,
+    "fps": 20,
+    "top": true
+  },
+  "launchFile": "~/.tongtong-office/launch.json"
+}

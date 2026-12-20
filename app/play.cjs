@@ -1,0 +1,79 @@
+// 손님 놀이(방장 앱 쪽): 걸어 다니기, 고양이 돌보기. share.cjs가 부른다.
+// 손님이 보낸 것은 정해진 칸만 다시 만들고 너무 잦으면 버린다.
+'use strict';
+
+const ACTS = new Set(['', 'shelf', 'coffee', 'window', 'sofa', 'game']);
+const CAT_GAP = { pet: 1500, snack: 4000, churu: 10000, bowl: 10000, call: 8000 };
+const POSES = new Set(['walk', 'sleep', 'pet', 'sit', 'poke', 'eat', 'lick']);
+const MEALS = new Set(['bowl', 'churu', 'snack']);
+
+const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
+
+let api;
+const places = new Map(); // 이름 → 걸어간 곳
+const lastAt = new Map(); // `이름|무엇` → 마지막 때
+let lastCat = null;
+
+const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round((Number(v) || 0) * 10) / 10));
+function tooSoon(who, what, ms) {
+  const k = `${who}|${what}`, t = Date.now();
+  if (t - (lastAt.get(k) || 0) < ms) return true;
+  if (lastAt.size > 500) lastAt.clear();
+  lastAt.set(k, t);
+  return false;
+}
+
+// 손님이 보낸 것. 여기서 다루는 것이면 true
+function take(who, m) {
+  if (m.type === 'walk') {
+    if (versus.frozen(who) || tooSoon(who, 'walk', 250)) return true;
+    const act = ACTS.has(m.act) ? m.act : '';
+    const at = { type: 'walk', who, act, x: num(m.x, 6, 314), y: num(m.y, 70, 176) };
+    places.set(who, at);
+    versus.walked(at);
+    api.relay(at, who);
+    return true;
+  }
+  if (m.type === 'catdo') {
+    if (Object.hasOwn(CAT_GAP, m.do) && !tooSoon(who, m.do, CAT_GAP[m.do])) api.send('share', { type: 'catdo', who, do: m.do, cat: m.cat === 2 || m.cat === 3 ? m.cat : 1 });
+    return true;
+  }
+  if (m.type === 'rps') { if (!tooSoon(who, 'rps', 150)) versus.rps(who, m); return true; }
+  if (m.type === 'snow') { if (m.do === 'throw' || !tooSoon(who, 'snow', 500)) versus.snowTake(who, m); return true; }
+  return false;
+}
+// 심판이 손님을 옮긴다(가위바위보 자리, 얼어붙은 자리). 본인 화면에도 보낸다
+function moveTo(who, x, y, stay) {
+  const at = { type: 'walk', who, act: '', x, y, force: true };
+  places.set(who, at);
+  if (!stay) { versus.walked(at); api.relay(at); }
+}
+function welcome(who, seat) {
+  versus.join(who, seat);
+  for (const at of places.values()) api.to(who, at);
+  if (lastCat) api.to(who, lastCat);
+  versus.welcome(who);
+}
+function left(who) {
+  places.delete(who);
+  versus.left(who);
+}
+function reset() { versus.reset(); places.clear(); lastAt.clear(); lastCat = null; }
+
+// 방장 화면의 고양이 모습. 정해진 칸만 나눠 준다
+function cat(m) {
+  if (!m || typeof m !== 'object') return;
+  const pt = (p) => ({ x: num(p && p.x, -10, 330), y: num(p && p.y, 60, 180) });
+  const one = (m) => ({
+    name: typeof m.name === 'string' ? [...m.name.replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 10).join('') : '', ...pt(m), dir: m.dir < 0 ? -1 : 1, pose: POSES.has(m.pose) ? m.pose : 'sit', speed: num(m.speed, 1, 120),
+    desk: Number.isInteger(m.desk) && m.desk >= 0 && m.desk < 8 ? m.desk : -1,
+    path: (Array.isArray(m.path) ? m.path : []).slice(0, 12).map(pt),
+    meals: (Array.isArray(m.meals) ? m.meals : []).slice(0, 8).filter((k) => k && MEALS.has(k.kind)).map((k) => ({ kind: k.kind, ...pt(k), eat: num(k.eat, -1, 60000) })),
+    pet: num(m.pet, 0, 10000), host: m.host === true, meow: m.meow === true,
+  });
+  lastCat = { type: 'cat', ...one(m), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second: 러시안 블루 「황제」, third: 하얀 고양이
+  api.broadcast(lastCat);
+}
+
+function init(options) { api = options.api; versus.init({ api, moveTo }); }
+module.exports = { init, take, welcome, left, reset, cat };

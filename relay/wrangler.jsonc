@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tongtong-office-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 손님 화면 파일 셋. npm run build가 app/에서 복사한다
+  "assets": { "directory": "./public/", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // 방장 열쇠(HOST_TOKEN)는 여기 쓰지 않는다. wrangler secret put HOST_TOKEN으로 넣는다
+  "secrets": { "required": ["HOST_TOKEN"] }
+}

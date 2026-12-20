@@ -1,0 +1,19 @@
+{
+  "name": "tongtong-office",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:seglros55/tongtong-office",
+  "description": "Claude Code 세션을 픽셀 사무실 직원으로 보여 주는 작은 창",
+  "main": "app/main.cjs",
+  "scripts": {
+    "setup": "node scripts/setup.cjs",
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "remove": "node scripts/hooks.cjs remove",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "tongtong-office-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "통통사무실과 멀리 있는 손님을 이어 주는 중계 서버(Cloudflare Workers)",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler dev",
+    "token": "node token.mjs",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

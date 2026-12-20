@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>통통사무실</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1b26; user-select: none; }
+  #bar {
+    position: fixed; left: 0; right: 0; top: 0; height: var(--bar, 28px); display: flex; align-items: center;
+    padding: 0 6px 0 10px; gap: 8px; -webkit-app-region: drag;
+    font: 600 12px Pretendard, 'Malgun Gothic', sans-serif; color: #f4ecd8;
+  }
+  #bar > span:first-child, #wait, .barbtn { white-space: nowrap; flex: none; } /* 단추가 많아도 두 줄로 접히지 않게 */
+  #toast { font-weight: 600; color: #2a2639; background: #7ef0a8; padding: 1px 6px; border-radius: 3px; transition: opacity .4s; position: fixed; z-index: 30; top: calc(var(--bar, 28px) + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; } /* 단추가 많아도 한 줄로 보이게 띠 아래에 띄운다 */
+  #toast:empty { display: none; }
+  #wait { font-weight: 700; color: #2a2639; background: #ffd23f; padding: 1px 6px; border-radius: 3px; }
+  #wait[hidden] { display: none; }
+  .barbtn {
+    -webkit-app-region: no-drag; height: 20px; border: 0; border-radius: 4px; padding: 0 6px;
+    background: transparent; color: #b8aed0; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer;
+  }
+  .ico { width: 16px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+  .barbtn:hover { background: #3a3550; color: #fff; }
+  .barbtn.on { background: #ffd23f; color: #2a2639; }
+  .barbtn:active { background: #2a2639; color: #fff; }
+  .winbtn { width: 22px; padding: 0; font-size: 13px; }
+  #talkBtn { margin-left: auto; }
+  #talkBtn:not([hidden]) ~ #shareBtn { margin-left: 0; }
+  #shareBtn { margin-left: auto; }
+  .sw { display: inline-block; position: relative; width: 22px; height: 12px; margin-left: 5px; border-radius: 6px; background: #4a4560; vertical-align: -2px; transition: background .15s; }
+  .sw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 8px; height: 8px; border-radius: 4px; background: #b8aed0; transition: left .15s; }
+  #shareBtn.on { background: transparent; color: #f4ecd8; }
+  #shareBtn.on:hover { background: #3a3550; }
+  #shareBtn.on .sw { background: #ffd23f; }
+  #shareBtn.on .sw::after { left: 12px; background: #2a2639; }
+  #renewBtn.busy { animation: renew 1s linear infinite; }
+  @keyframes renew { to { transform: rotate(360deg); } }
+  #shareBtn.wait .sw { opacity: .5; }
+  #infoActs { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+  #infoActs:empty { display: none; }
+  #infoActs .mini { border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; color: #2a2639; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 7px; cursor: pointer; }
+  #infoActs .mini:hover { background: #f0e8d8; }
+  #infoActs .looks { display: flex; gap: 3px; margin-right: auto; }
+  #infoActs .mini.on { background: #ffd23f; }
+  #infoActs .mini:active { background: #2a2639; color: #fff; }
+  #talkBar { position: fixed; z-index: 12; left: 8px; right: 8px; bottom: 6px; display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: #fffaf0; color: #2a2639; border: 3px solid #2a2639; border-radius: 6px; font: 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #talkBar[hidden], #noteCard[hidden] { display: none; }
+  #chatLog { position: fixed; z-index: 12; left: 8px; right: 8px; bottom: 42px; max-height: 170px; overflow-y: auto; padding: 0 8px 6px; background: #fffaf0; color: #2a2639; border: 3px solid #2a2639; border-radius: 6px; font: 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #chatLog[hidden] { display: none; }
+  #chatLog .top, #chatLog .row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
+  #chatLog .top { position: sticky; top: 0; background: #fffaf0; border-bottom: 1px dashed #d8ccb4; padding-top: 6px; }
+  #chatLog .top small, #chatLog .row span { flex: 1; word-break: break-all; }
+  #chatLog small { color: #6a6080; }
+  #chatLog .row b, #chatLog .row small { white-space: nowrap; }
+  #chatLog button { border: 0; border-radius: 4px; background: transparent; color: #6a6080; font: 12px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 5px; cursor: pointer; }
+  #chatLog button:hover { background: #f0e8d8; color: #2a2639; }
+  #talkBar b { white-space: nowrap; }
+  #talkBar input { flex: 1; min-width: 0; font: 12px Pretendard, 'Malgun Gothic', sans-serif; padding: 2px 4px; border: 2px solid #2a2639; border-radius: 4px; }
+  #talkBar button { border: 0; border-radius: 4px; background: transparent; font-size: 13px; padding: 1px 3px; cursor: pointer; }
+  #talkBar button:hover { background: #f0e8d8; }
+  #talkBar button:active { background: #2a2639; color: #fff; }
+  #noteCard { position: fixed; z-index: 14; left: 50%; top: 110px; transform: translateX(-50%) rotate(-1deg); width: 240px; padding: 8px 10px; background: #ffe58a; color: #2a2639; border: 3px solid #2a2639; border-radius: 4px; box-shadow: 0 4px 0 #00000055; font: 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #noteCard .top { display: flex; align-items: center; }
+  #viewCard { position: fixed; z-index: 13; right: 60px; top: 30px; width: 220px; padding: 6px 8px; background: #fffaf0; color: #2a2639; border: 2px solid #2a2639; border-radius: 4px; box-shadow: 0 3px 0 #00000055; font: 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #viewCard[hidden] { display: none; }
+  #viewCard .top { display: flex; align-items: center; margin-bottom: 4px; }
+  #viewCard .top button { margin-left: auto; border: 0; background: transparent; font: 14px sans-serif; cursor: pointer; border-radius: 4px; }
+  #viewCard .top button:hover { background: #f0e8d8; }
+  #viewCard .row { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px solid #e6dcc8; }
+  #viewCard .row span { font-weight: 700; }
+  #viewCard small { color: #6a6080; }
+  #viewCard .row button { margin-left: auto; border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #viewCard .row button:hover { background: #f0e8d8; }
+  #viewCard .row button:active { background: #2a2639; color: #fff; }
+  #viewCard .row { flex-wrap: wrap; }
+  #viewCard .row .ask { flex: 1 1 100%; font-weight: 400; }
+  #viewCard .row button + button { margin-left: 0; }
+  .sheet .bookrow { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; border-bottom: 1px dashed #d8ccb4; }
+  .sheet .bookrow span { flex: 1; word-break: break-all; }
+  .sheet .bookrow small { color: #6a6080; white-space: nowrap; }
+  #noteCard .top button { margin-left: auto; border: 0; background: transparent; font: 14px sans-serif; cursor: pointer; border-radius: 4px; }
+  #noteCard .top button:hover { background: #f5d76a; }
+  #noteCard .reply { display: block; margin: 4px 0 0 auto; border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 8px; cursor: pointer; }
+  #noteCard .reply:hover { background: #f0e8d8; }
+  #noteCard .reply:active { background: #2a2639; color: #fff; }
+  #noteCard p { margin: 6px 0 2px; word-break: break-all; white-space: pre-wrap; }
+  .sheet .mini { margin-left: auto; border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; color: #2a2639; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 7px; cursor: pointer; }
+  .sheet .mini:hover { background: #f0e8d8; }
+  .sheet .mini:active { background: #2a2639; color: #fff; }
+  .sheet .mini + .close { margin-left: 0; }
+  #soundBtn { min-width: 26px; }
+  #close {
+    -webkit-app-region: no-drag; width: 22px; height: 20px; border: 0; border-radius: 4px;
+    background: transparent; color: #b8aed0; font: 14px sans-serif; cursor: pointer;
+  }
+  #close:hover { background: #3a3550; color: #fff; }
+  #close:active { background: #e0605a; color: #fff; }
+  #card {
+    position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: 360px; max-width: calc(100vw - 16px); box-sizing: border-box;
+    padding: 10px 12px 12px; background: #fffaf0; color: #2a2639; border: 3px solid #2a2639; border-radius: 6px;
+    box-shadow: 0 4px 0 #00000055; font: 400 12px Pretendard, 'Malgun Gothic', sans-serif;
+  }
+  #card[hidden] { display: none; }
+  #card .head { display: flex; gap: 6px; align-items: baseline; }
+  #card .head b { background: #ffd23f; padding: 1px 6px; border-radius: 3px; font-weight: 700; }
+  #cardWho { font-weight: 600; }
+  #cardMore { margin-left: auto; color: #7a7290; }
+  #cardWhat { margin: 8px 0; padding: 6px 8px; background: #f0e8d8; border-radius: 4px; word-break: break-all; line-height: 1.4; }
+  #cardWhat code { font: 600 12px Consolas, monospace; }
+  .timer { height: 3px; background: #e6dcc8; border-radius: 2px; overflow: hidden; }
+  .timer i { display: block; height: 100%; background: #b8aed0; }
+  .btns { display: flex; gap: 6px; margin-top: 10px; }
+  .btns button {
+    flex: 1; height: 28px; border: 2px solid #2a2639; border-radius: 4px; cursor: pointer;
+    font: 700 12px Pretendard, 'Malgun Gothic', sans-serif; color: #2a2639; background: #fff;
+  }
+  .btns button:hover { background: #f0e8d8; }
+  .btns button:active { background: #2a2639; color: #fff; }
+  .btns [data-d="allow"] { background: #7ac46a; }
+  .btns [data-d="allow"]:hover { background: #8fd47f; }
+  .btns [data-d="allow"]:active { background: #3f7a33; color: #fff; }
+  .btns [data-d="deny"] { background: #f2a49f; }
+  .btns [data-d="deny"]:hover { background: #f7bab6; }
+  .btns [data-d="deny"]:active { background: #a8403a; color: #fff; }
+  #card .stamp {
+    position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: flex; align-items: center; justify-content: center;
+    font: 800 18px Pretendard, 'Malgun Gothic', sans-serif; border: 4px solid; transform: rotate(-12deg); animation: stamp .45s ease-out both; pointer-events: none;
+  }
+  #card .stamp.allow { color: #d8443a; border-color: #d8443a; border-radius: 50%; background: #fff0ee; }
+  #card .stamp.deny { color: #3a6fd8; border-color: #3a6fd8; border-radius: 4px; background: #eef3ff; }
+  @keyframes stamp { 0% { transform: rotate(-12deg) scale(2.2); opacity: 0; } 35% { transform: rotate(-12deg) scale(.92); opacity: 1; } 100% { transform: rotate(-12deg) scale(1); opacity: 1; } }
+  .sheet .note { color: #7a7290; font-size: 11px; margin: 6px 0 2px; }
+  .sheet .warn { color: #c0503a; font-size: 11px; margin: 4px 0; }
+  #share .field { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+  #share .field[hidden] { display: none; }
+  #share .field input[type=text], #share .field input[type=password], #share .field select { font: 12px Pretendard, 'Malgun Gothic', sans-serif; padding: 2px 4px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; }
+  #share .field input[type=checkbox] { justify-self: start; }
+  #share .btnrow { display: flex; gap: 6px; justify-content: flex-end; margin: 6px 0; }
+  #share .btnrow .mini { margin-left: 0; }
+  #card { z-index: 20; } /* 결재판은 정보 카드보다 위 */
+  /* 공유, 방명록 판(한 번에 하나만 열림, 결재판이 언제나 위) */
+  .sheet {
+    position: fixed; z-index: 15; left: 50%; top: calc(var(--bar, 28px) + 6px); transform: translateX(-50%); width: 400px; max-width: calc(100vw - 16px); max-height: min(300px, calc(100vh - 42px));
+    box-sizing: border-box; display: flex; flex-direction: column; background: #fffaf0; color: #2a2639;
+    border: 3px solid #2a2639; border-radius: 6px; box-shadow: 0 4px 0 #00000055; font: 400 12px Pretendard, 'Malgun Gothic', sans-serif;
+  }
+  .sheet[hidden] { display: none; }
+  .sheet .top { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 2px solid #e6dcc8; }
+  .sheet .top b { background: #c49a66; color: #2a2639; padding: 1px 6px; border-radius: 3px; }
+  .sheet .count { color: #7a7290; }
+  .sheet .close { margin-left: auto; width: 22px; height: 20px; border: 0; border-radius: 4px; background: transparent; color: #2a2639; font: 14px sans-serif; cursor: pointer; }
+  .sheet .close:hover { background: #f0e8d8; }
+  .sheet .close:active { background: #2a2639; color: #fff; }
+  .sheet .body { overflow-y: auto; padding: 4px 10px 8px; }
+  .sheet .body h4 { margin: 8px 0 2px; font-size: 11px; color: #7a7290; }
+  .sheet .row { display: grid; grid-template-columns: 10px auto 1fr; align-items: baseline; gap: 2px 6px; padding: 2px 0; }
+  .sheet .row i { width: 8px; height: 8px; border-radius: 1px; display: inline-block; }
+  .sheet .row span { color: #7a7290; text-align: right; }
+  .sheet .row small { grid-column: 2 / 4; color: #7a7290; word-break: break-all; }
+  .cartridge { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; margin: 5px 0 0; padding: 5px 9px; border: 2px solid #2a2639; border-radius: 5px; background: #fffaf0; color: #2a2639; font: 700 12px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .cartridge small { margin-left: auto; color: #7a7290; font-weight: 400; }
+  .cartridge:hover { background: #ffd23f; }
+  .sheet .empty { color: #7a7290; margin: 10px 0; }
+  /* 책장(books.js): 표지와 펼친 책 */
+  .covers { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 4px; }
+  .sheet .cover { display: flex; flex-direction: column; gap: 4px; width: 78px; height: 100px; box-sizing: border-box; padding: 8px 6px 6px 12px; border: 2px solid #2a2639; border-radius: 2px 5px 5px 2px; box-shadow: inset 5px 0 0 #00000030; color: #2a2639; text-align: left; white-space: normal; cursor: pointer; }
+  .library h4 { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #d8ccb4; font-size: 12px; }
+  .kinds { display: flex; gap: 6px; margin-top: 8px; } .sheet .kinds .mini { margin: 0; padding: 3px 9px; } .sheet .kinds .mini.on { background: #ffd23f; }
+  .library .source { margin: 6px 0 2px; font-size: 11px; color: #7a7290; }
+  .cover i { margin-top: auto; font: 600 10px Pretendard, 'Malgun Gothic', sans-serif; color: #2a2639; }
+  .sheet .cover:hover { transform: translateY(-3px); }
+  .sheet .cover:active { transform: none; color: #2a2639; }
+  .cover small { font: 600 10px Pretendard, 'Malgun Gothic', sans-serif; color: #2a2639; }
+  .cover b { background: #fffaf0; border-radius: 2px; padding: 3px 4px; font: 700 11px/1.35 Pretendard, 'Malgun Gothic', sans-serif; max-height: 52px; overflow: hidden; word-break: break-word; }
+  .paper { height: clamp(200px, calc(100vh - 160px), 320px); box-sizing: border-box; padding: 10px 16px; overflow: hidden; background: #fff; border: 2px solid #2a2639; border-radius: 4px; margin: 8px 0 6px; user-select: text; }
+  .flow { height: 100%; column-width: 2000px; column-gap: 40px; column-fill: auto; }
+  .flow .head { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid #d8ccb4; padding-bottom: 4px; margin-bottom: 8px; }
+  .flow .head b { font-size: 15px; background: none; padding: 0; word-break: break-word; }
+  .flow .head small { margin-left: auto; flex: none; color: #6a6080; font-size: 11px; }
+  .flow p { margin: 0; font-size: 13px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+  .poem .flow p { line-height: 2.1; }
+  .flow .pic { display: block; width: 200px; height: 120px; margin: 0 auto 8px; border: 2px solid #2a2639; image-rendering: pixelated; break-inside: avoid; position: static; }
+  .turn { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .turn[hidden] { display: none; }
+  .sheet .turn .mini { margin: 0; } .sheet .turn .mini:disabled { opacity: .35; cursor: default; }
+  #shelf { width: 480px; max-height: calc(100vh - 42px); }
+  #shelf .top .mini { margin: 0; } #shelf .top .close { margin-left: auto; } #shelf .top .mini[hidden] { display: none; }
+  #shelf .writes, #shelf .acts { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+  #shelf .writes .mini, #shelf .acts .mini { margin: 0; padding: 4px 9px; font-size: 12px; }
+  #shelf .writes .mini { flex: 1; background: #ffd23f; } #shelf .writes .mini:hover { background: #ffe27a; } #shelf .writes .mini:active, #shelf .mini.on:active { background: #2a2639; }
+  #shelf .acts { justify-content: flex-end; } #shelf .acts > .mini:first-child, #shelf .acts .warn { margin: 0 auto 0 0; } #shelf .acts .turn { gap: 6px; margin-right: auto; }
+  #shelf .side .acts { flex-direction: column; align-items: stretch; margin-top: 10px; } #shelf .side .warn { margin: 0; }
+  #shelf .mini.on, #shelf .acts .done { background: #ffd23f; }
+  #shelf .title, #shelf textarea { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 5px 8px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; font: 13px/1.6 Pretendard, 'Malgun Gothic', sans-serif; resize: none; user-select: text; }
+  #shelf .title { font-weight: 700; }
+  .pad { display: flex; gap: 8px; margin-top: 6px; }
+  .pad canvas { position: static; flex: none; width: 280px; height: 168px; border: 2px solid #2a2639; border-radius: 3px; cursor: crosshair; touch-action: none; }
+  .pad .side { flex: 1; min-width: 0; }
+  .pad .inks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  .pad .ink { height: 22px; padding: 0; border: 2px solid #2a2639; border-radius: 3px; cursor: pointer; }
+  .pad .ink:hover { transform: scale(1.12); } .pad .ink.on { outline: 2px solid #ffd23f; outline-offset: 0; border-color: #fff; box-shadow: 0 0 0 4px #2a2639; }
+  .pad .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 10px; }
+  .pad .tools .mini { margin: 0; padding: 4px 0; } .pad .tools .mini:disabled { opacity: .4; cursor: default; }
+  #info {
+    position: fixed; z-index: 10; width: 210px; box-sizing: border-box; padding: 6px 8px 8px;
+    background: #fffaf0; color: #2a2639; border: 2px solid #2a2639; border-radius: 5px; box-shadow: 0 3px 0 #00000055;
+    font: 400 11px Pretendard, 'Malgun Gothic', sans-serif;
+  }
+  #info[hidden] { display: none; }
+  .sheet .invite { display: block; width: 100%; margin: 8px 0 2px; padding: 8px; border: 2px solid #2a2639; border-radius: 6px; background: #ffd23f; color: #2a2639; font: 800 15px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .sheet .invite:hover { background: #ffe27a; }
+  .sheet .invite:active { background: #2a2639; color: #ffd23f; }
+  .sheet .linkline { font: 11px Consolas, monospace; word-break: break-all; background: #fffaf0; color: #2a2639; border-radius: 4px; padding: 4px 6px; margin: 6px 0 0; user-select: text; }
+  .sheet details { margin-top: 8px; }
+  .sheet summary { cursor: pointer; font-weight: 700; }
+  #info .top { display: flex; align-items: center; gap: 4px; }
+  #infoName { flex: 1; font-weight: 700; font-size: 12px; padding-left: 4px; border-left: 4px solid #8a84a0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #info .top button {
+    width: 20px; height: 20px; border: 0; border-radius: 3px; background: transparent; color: #2a2639; cursor: pointer; font: 12px sans-serif;
+  }
+  #info .top button:hover { background: #f0e8d8; }
+  #infoList { margin: 7px 2px 0; color: #7a7290; line-height: 1.5; word-break: break-word; }
+  #infoList div:first-child { color: #2a2639; font-weight: 600; font-size: 12px; }
+  #catName #catNameInput { margin-top: 0; }
+  #catName { position: fixed; z-index: 16; width: 190px; box-sizing: border-box; padding: 6px 8px; background: #fffaf0; border: 2px solid #2a2639; border-radius: 5px; box-shadow: 0 3px 0 #00000055; font: 400 11px Pretendard, 'Malgun Gothic', sans-serif; }
+  #catName[hidden] { display: none; }
+  #catNameHint { margin-top: 3px; font-size: 10px; color: #7a7290; }
+  #rename, #catNameInput {
+    width: 100%; height: 24px; box-sizing: border-box; padding: 0 6px; margin-top: 5px;
+    border: 2px solid #ffd23f; border-radius: 4px; background: #2a2639; color: #f4ecd8; outline: none;
+    font: 600 12px Pretendard, 'Malgun Gothic', sans-serif;
+  }
+  #rename[hidden] { display: none; }
+  #renameHint { margin-top: 2px; font-size: 10px; color: #7a7290; }
+  #renameHint[hidden] { display: none; }
+  /* 띠 모드(strip.js): 바탕은 투명, 위쪽 띠와 방에서만 쓰는 판은 숨긴다 */
+  html.strip, html.strip body { background: transparent; }
+  html.strip #bar, html.strip .sheet, html.strip #talkBar, html.strip #chatLog, html.strip #viewCard, html.strip #infoEdit { display: none; }
+  #stripSign {
+    position: fixed; right: 8px; bottom: 0; width: 174px; box-sizing: border-box; padding: 5px 6px; background: #1d1b26; color: #f4ecd8;
+    border: 3px solid #8a5a3b; border-bottom-width: 5px; border-radius: 4px 4px 0 0; font: 600 12px Pretendard, 'Malgun Gothic', sans-serif;
+  }
+  #stripSign[hidden] { display: none; }
+  #stripSign.wait { border-color: #ffd23f; }
+  #stripSign div { display: flex; align-items: center; gap: 4px; }
+  #stripClock { color: #7ef0a8; font-size: 14px; }
+  #stripCount { margin-left: auto; color: #b8aed0; }
+  #stripSign.wait #stripCount { color: #ffd23f; }
+  #stripSign button { flex: 1 1 auto; margin-top: 4px; height: 20px; border: 0; border-radius: 3px; padding: 0 5px; background: #3a3550; color: #f4ecd8; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; white-space: nowrap; }
+  #stripSign button[hidden] { display: none; }
+  #stripSign button:hover { background: #4d4768; }
+  #stripSign button:active { background: #f4ecd8; color: #2a2639; }
+  #stripSign button.on { background: #ffd23f; color: #2a2639; }
+  #stripSign button.on:hover { background: #ffe07a; }
+  canvas { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+  /* 크기 조절: 네 변과 네 모서리(office.js) */
+  .grip { position: fixed; z-index: 40; -webkit-app-region: no-drag; touch-action: none; }
+  .grip[data-e=n], .grip[data-e=s] { left: 12px; right: 12px; height: 4px; cursor: ns-resize; }
+  .grip[data-e=e], .grip[data-e=w] { top: 12px; bottom: 12px; width: 4px; cursor: ew-resize; }
+  .grip[data-e=nw], .grip[data-e=se] { width: 12px; height: 12px; cursor: nwse-resize; }
+  .grip[data-e=ne], .grip[data-e=sw] { width: 12px; height: 12px; cursor: nesw-resize; }
+  .grip[data-e=ne] { width: 5px; height: 5px; } /* 닫기 단추를 가리지 않게 */
+  .grip[data-e^=n] { top: 0; } .grip[data-e^=s] { bottom: 0; } .grip[data-e$=e] { right: 0; } .grip[data-e$=w] { left: 0; }
+  .grip[data-e=se]::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 2px; height: 2px; background: #8a84a0; box-shadow: -3px 0 #8a84a0, 0 -3px #8a84a0, -6px 0 #8a84a0, -3px -3px #8a84a0, 0 -6px #8a84a0; }
+  .grip:hover::after { background: #ffd23f; box-shadow: -3px 0 #ffd23f, 0 -3px #ffd23f, -6px 0 #ffd23f, -3px -3px #ffd23f, 0 -6px #ffd23f; }
+  html.strip .grip { display: none; }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="grip" data-e="n"></div><div class="grip" data-e="s"></div><div class="grip" data-e="e"></div><div class="grip" data-e="w"></div><div class="grip" data-e="nw"></div><div class="grip" data-e="ne"></div><div class="grip" data-e="sw"></div><div class="grip" data-e="se"></div>
+  <div id="bar"><span>통통사무실</span><span id="wait" hidden></span><span id="toast"></span><button id="talkBtn" class="barbtn" title="채팅 쓰기" hidden><svg class="ico" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h11v1h-11zM1 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM3 2h7v1h-7zM13 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM3 4h5v1h-5zM11 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM9 6h1v1h-1zM1 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM8 8h2v1h-2zM13 8h1v1h-1zM1 9h1v1h-1zM13 9h1v1h-1zM2 10h11v1h-11zM3 11h2v1h-2zM3 12h1v1h-1z"/><path fill="#ff9f43" d="M14 2h1v1h-1zM13 3h2v1h-2zM12 4h2v1h-2zM11 5h2v1h-2zM10 6h2v1h-2zM10 7h1v1h-1z"/></svg>채팅</button><button id="shareBtn" class="barbtn" role="switch" aria-checked="false"><span id="shareWord">공유</span><i class="sw"></i></button><button id="linkBtn" class="barbtn" title="초대 링크를 다시 복사해요" hidden>링크 복사</button><button id="soundBtn" class="barbtn">🔔</button><button id="autoBtn" class="barbtn" title="세션이 시작되면 이 창을 자동으로 띄워요">자동</button><button id="stripBtn" class="barbtn" title="띠 모드: 작업 표시줄 위에 직원만 세워요">띠</button><button id="renewBtn" class="barbtn winbtn" title="새 버전을 받아서 다시 켜요" aria-label="새 버전으로 다시 켜기">↻</button><button id="minBtn" class="barbtn winbtn" title="작게 내리기">–</button><button id="bigBtn" class="barbtn winbtn" title="크게 보기">□</button><button id="close" title="닫기">×</button></div>
+  <div id="stripSign" hidden><div><b id="stripClock"></b><span id="stripCount"></span></div><div><button id="stripRoom" title="방 모습으로 돌아가기">방으로</button><button id="stripNext" title="다른 모니터로 옮기기">모니터</button><button id="stripPin">고정</button><button id="stripClose" title="닫기">×</button></div></div>
+  <div id="catName" hidden><input id="catNameInput" maxlength="10"><div id="catNameHint"></div></div>
+  <div id="card" hidden>
+    <div class="head"><b>결재 요청</b><span id="cardWho"></span><span id="cardMore"></span></div>
+    <div id="cardWhat"></div>
+    <div class="timer"><i id="cardBar"></i></div>
+    <div class="btns"><button data-d="deny">반려</button><button data-d="pass">앱에서 볼게요</button><button data-d="allow">승인</button></div>
+  </div>
+  <div id="info" hidden>
+    <div class="top"><span id="infoName"></span><button id="infoEdit" title="이름 바꾸기">✏️</button><button id="infoClose" title="닫기">×</button></div>
+    <input id="rename" hidden maxlength="30" placeholder="비우면 세션 이름으로">
+    <div id="renameHint" hidden>Enter 저장, Esc 취소, 비우면 세션 이름</div>
+    <div id="infoList"></div>
+    <div id="infoActs"></div>
+  </div>
+  <div id="chatLog" hidden></div>
+  <div id="talkBar" hidden><b id="talkTo">채팅</b><input id="talkInput" type="text" autocomplete="off"><button class="emo" title="손 흔들기">👋</button><button class="emo" title="커피 한잔">☕</button><button class="emo" title="웃기">😂</button><button class="emo" title="불꽃">🔥</button><button id="talkClose" title="닫기">×</button></div>
+  <div id="noteCard" hidden><div class="top"><b id="noteFrom"></b><button id="noteClose" title="닫기(읽으면 사라져요)">×</button></div><p id="noteText"></p><button id="noteReply" class="reply" hidden>답장</button></div>
+  <div id="arcade" class="sheet" hidden>
+    <div class="top"><b>통통 오락실</b><button id="arcadeClose" class="close" title="닫기">×</button></div>
+    <div id="arcadeBody" class="body"></div>
+  </div>
+  <div id="book" class="sheet" hidden>
+    <div class="top"><b>방명록</b><span id="bookCount" class="count"></span><button id="bookClose" class="close" title="닫기">×</button></div>
+    <div id="bookBody" class="body"></div>
+  </div>
+  <div id="shelf" class="sheet" hidden>
+    <div class="top"><b id="shelfTitle">내 책장</b><span id="shelfCount" class="count"></span><button id="shelfBack" class="mini" hidden>책장으로</button><button id="shelfClose" class="close" title="닫기">×</button></div>
+    <div id="shelfBody" class="body"></div>
+  </div>
+  <div id="share" class="sheet" hidden>
+    <div class="top"><b>동료 공유</b><span class="count" id="shareWhere">같은 와이파이</span><button id="shareClose" class="close" title="닫기">×</button></div>
+    <div id="shareBody" class="body"></div>
+  </div>
+  <script src="room.js"></script>
+  <script src="petcare.js"></script>
+  <script src="fishing.js"></script>
+  <script src="arcade.js"></script>
+  <script src="books.js"></script>
+  <script src="office.js"></script>
+  <script src="approval.js"></script>
+  <script src="info.js"></script>
+  <script src="rename.js"></script>
+  <script src="dex.js"></script>
+  <script src="awards.js"></script>
+  <script src="planes.js"></script>
+  <script src="share.js"></script>
+  <script src="talk.js"></script>
+  <script src="keys.js"></script>
+  <script src="pranks.js"></script>
+  <script src="guests.js"></script>
+  <script src="catart.js"></script>
+  <script src="cat.js"></script>
+  <script src="catname.js"></script>
+  <script src="walk.js"></script>
+  <script src="fun.js"></script>
+  <script src="strip.js"></script>
+  <script src="visit.js"></script>
+  <script src="bgm.js"></script>
+  <script src="touch.js"></script>
+  <script src="bookshelf.js"></script>
+</body>
+</html>
