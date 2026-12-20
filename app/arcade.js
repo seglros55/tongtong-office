@@ -1,4 +1,4 @@
-// 게임기 TV: 누르면 통통 오락실의 수학 게임 목록이 뜬다. 방장 창과 손님 화면이 같이 쓴다.
+// 게임기 TV: 누르면 통통 오락실 게임 목록이 뜬다. 방장 창과 손님 화면이 같이 쓴다.
 // 고른 게임을 어디에 띄울지는 부르는 쪽이 정한다(방장은 작은 창, 손님은 방 위에 겹쳐서).
 'use strict';
 
@@ -12,15 +12,22 @@ const ARCADE_GAMES = [ // 이름과 순서는 통통 오락실과 같게. id가 
   ['number-link', '🔗', '딱 숫자만큼 이어봐', '숫자 잇기'],
   ['find-liar', '🕵️', '딱 거짓말을 찾아봐', '추리 퍼즐'],
 ];
+const ARCADE_EXTRA = [ // 수로 노는 퍼즐이 아닌 게임은 맨 아래 「번외」로 따로 묶는다
+  ['pansim', '⚾', '판정 폼 미쳤다', '야구 심판 게임'],
+  ['meme', '💬', '밈잘알 테스트', '밈 퀴즈'],
+];
 function fillArcade(box, play) {
-  box.replaceChildren(...ARCADE_GAMES.map(([id, icon, name, genre]) => {
+  const card = ([id, icon, name, genre]) => {
     const b = document.createElement('button'), small = document.createElement('small');
     b.className = 'cartridge'; b.type = 'button';
     small.textContent = genre;
     b.append(`${icon} ${name}`, small);
     b.addEventListener('click', () => play(id, name));
     return b;
-  }));
+  };
+  const extra = document.createElement('div');
+  extra.className = 'extra'; extra.textContent = '번외';
+  box.replaceChildren(...ARCADE_GAMES.map(card), extra, ...ARCADE_EXTRA.map(card));
 }
 
 // 소파 왼쪽, 방명록 탁자 바로 옆. playing이면 화면에서 게임이 돌아간다
