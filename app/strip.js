@@ -28,7 +28,7 @@ function setStrip(m) {
     if (was) catReturn(Math.min(1, Math.max(0, stripCat.x / stripRight())));
     stripHotNow = false;
     cv.style.width = `${LW * S}px`; cv.style.height = `${LH * S}px`;
-    for (const [k, v] of [['left', ''], ['bottom', '']]) card.style[k] = v; // 결재판을 원래 자리로
+    for (const [k, v] of [['left', ''], ['bottom', ''], ['--low', '']]) card.style.setProperty(k, v); // 결재판을 원래 자리로
     closeInfo();
     return; // 그림판 크기는 뒤따라 오는 zoom이 맞춘다
   }
@@ -226,6 +226,7 @@ function stripPlaceCard() { // 결재판은 손 든 직원 머리 위에
   const w = card.offsetWidth;
   card.style.left = `${stripAnchor(queue[0].req.sid, w) + w / 2}px`; // 카드는 가운데 기준
   card.style.bottom = `${50 * stripU}px`;
+  card.style.setProperty('--low', `${50 * stripU}px`); // 내용 칸 높이를 여기에 맞춘다
 }
 function placeStripInfo(p) {
   info.style.left = `${stripAnchor(p.sid, info.offsetWidth)}px`;

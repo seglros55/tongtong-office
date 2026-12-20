@@ -107,7 +107,10 @@
   #card .head b { background: #ffd23f; padding: 1px 6px; border-radius: 3px; font-weight: 700; }
   #cardWho { font-weight: 600; }
   #cardMore { margin-left: auto; color: #7a7290; }
-  #cardWhat { margin: 8px 0; padding: 6px 8px; background: #f0e8d8; border-radius: 4px; word-break: break-all; line-height: 1.4; }
+  #cardWhat { margin: 8px 0; padding: 6px 8px; background: #f0e8d8; border-radius: 4px; word-break: break-all; line-height: 1.4; white-space: break-spaces; max-height: max(17px, calc(100vh - var(--low, 52px) - 165px)); overflow: hidden; }
+  #card.part #cardWhat { max-height: 68px; }
+  #cardPart { margin: 0 0 8px; color: #c0503a; font-weight: 600; }
+  #cardPart[hidden], .btns button[hidden] { display: none; }
   #cardWhat code { font: 600 12px Consolas, monospace; }
   .timer { height: 3px; background: #e6dcc8; border-radius: 2px; overflow: hidden; }
   .timer i { display: block; height: 100%; background: #b8aed0; }
@@ -291,6 +294,7 @@
   <div id="card" hidden>
     <div class="head"><b>결재 요청</b><span id="cardWho"></span><span id="cardMore"></span></div>
     <div id="cardWhat"></div>
+    <div id="cardPart" hidden>여기서는 다 보여 줄 수 없어요. 클로드 앱에서 확인해 주세요.</div>
     <div class="timer"><i id="cardBar"></i></div>
     <div class="btns"><button data-d="deny">반려</button><button data-d="pass">앱에서 볼게요</button><button data-d="allow">승인</button></div>
   </div>

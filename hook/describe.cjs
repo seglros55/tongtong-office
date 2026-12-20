@@ -17,6 +17,27 @@ function redact(cmd) {
     .replace(/(https?:\/\/)[^\s/@]+@/gi, '$1***@');
 }
 
+// 결재판에 보여 줄 내용. 기록(targetOf)과 달리 줄이거나 빼지 않는다.
+// 다 보여 줄 수 없으면 full이 false이고, 그때는 결재판에서 허락할 수 없다(approve.cjs, app/approval.js).
+const SECRET = /((?:--?(?:token|key|password|passwd|pwd|secret|auth|api-?key)|[\w:]*(?:token|key|secret|password|passwd)\w*)["']?\s*[=:]\s*|--?(?:token|password|passwd|secret|api-?key)\s+|bearer\s+)("[^"]+"|'[^']+'|[^\s"']+)|(https?:\/\/)[^\s/@]+(?=@)|\b(?:gh[a-z]_|github_pat_|sk-|xox[a-z]-|AKIA)[\w-]{12,}/gi;
+const UNSEEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb]|[\u{e0000}-\u{e0fff}]/gu;
+function askOf(tool, input, max) {
+  const rest = input && typeof input === 'object' ? { ...input } : {};
+  const take = (k) => { const v = rest[k]; delete rest[k]; return typeof v === 'string' ? v.replace(/\r\n/g, '\n') : v === undefined ? '' : JSON.stringify(v); };
+  const mark = (sign, s) => (s ? s.split('\n').map((l) => `${sign} ${l}`) : []);
+  const out = [];
+  if (/^(Bash|PowerShell)$/.test(tool)) {
+    out.push(take('command'));
+    for (const k of ['description', 'timeout', 'run_in_background']) delete rest[k]; // 무엇을 하는지는 명령에 다 있다
+  } else if ('file_path' in rest || 'notebook_path' in rest) {
+    out.push(take('file_path' in rest ? 'file_path' : 'notebook_path'), ...mark('-', take('old_string')), ...mark('+', take('new_string')), ...mark('+', take('content')));
+  }
+  for (const k of Object.keys(rest)) out.push(`${k}: ${take(k)}`); // 모르는 칸도 빼지 않는다
+  const raw = out.join('\n');
+  const safe = raw.replace(UNSEEN, '�').replace(SECRET, (_m, a, _v, url) => `${a || url || ''}***`);
+  return { what: safe.length > max ? `${safe.slice(0, max)}…` : safe, full: safe === raw && safe.length <= max };
+}
+
 function base(p) {
   return p ? path.basename(String(p)) : '';
 }
@@ -84,4 +105,4 @@ function readStdin(cb) {
   });
 }
 
-module.exports = { trim, targetOf, projectOf, repoOf, commitRepoOf, readStdin };
+module.exports = { trim, targetOf, askOf, projectOf, repoOf, commitRepoOf, readStdin };

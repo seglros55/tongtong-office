@@ -4,7 +4,7 @@
 const net = require('net');
 const crypto = require('crypto');
 const { config } = require('../shared.cjs');
-const { trim, targetOf, projectOf, readStdin } = require('./describe.cjs');
+const { askOf, projectOf, readStdin } = require('./describe.cjs');
 
 let finished = false;
 function done(decision) {
@@ -26,7 +26,7 @@ readStdin((e) => {
     sid: e.session_id,
     proj: projectOf(e.cwd),
     tool: e.tool_name,
-    what: trim(targetOf(e.tool_name, e.tool_input), config.approvalMaxChars),
+    ...askOf(e.tool_name, e.tool_input, config.approvalMaxChars), // what, full(빠짐없이 보여 주는지)
     sub: Boolean(e.agent_id),
   };
   const sock = net.connect(config.approvalPipe);
@@ -42,7 +42,8 @@ readStdin((e) => {
     try { r = JSON.parse(buf.slice(0, i)); } catch {}
     clearTimeout(timer);
     sock.destroy();
-    done(r && r.id === req.id ? r.decision : undefined);
+    if (!r || r.id !== req.id || (r.decision === 'allow' && !req.full)) return done(); // 다 보여 주지 못한 요청은 허락을 받지 않는다
+    done(r.decision);
   });
   sock.on('error', () => done());
   sock.on('close', () => done());
