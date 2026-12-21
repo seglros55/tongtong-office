@@ -326,7 +326,7 @@ function apply(e, live) {
       if (live) pushTicker(nameOf(p), '서류를 정리하고 있어요', p.shirt);
       break;
     case 'PermissionRequest':
-      p.hand = true; say(p, typeof asking === 'function' && asking(p) ? askText(p) : '이거 해도 될까요?', true);
+      p.hand = true; say(p, typeof asking === 'function' && asking(p) ? ASK_TEXT : '이거 해도 될까요?', true);
       if (live) { pushTicker(nameOf(p), '허락을 기다리고 있어요', p.shirt, true); beep('permission'); }
       break;
     case 'Notification':
@@ -758,7 +758,7 @@ function demoFeed() {
     if (dp && e.ev === 'PreToolUse' && !e.agent) dp.ctx = Math.min(cfg.contextLimit, (dp.ctx || 0) + cfg.contextLimit * 0.09);
     if (e.ev === 'PermissionRequest' && typeof showApproval === 'function') {
       const id = `demo-${n}`; // 데모 카드: 누르면 아무 데도 가지 않는다
-      showApproval({ id, sid: e.sid, proj: e.proj, tool: 'Bash', what: 'npm test -- --watch=false', full: true });
+      showApproval({ id, sid: e.sid, proj: e.proj });
       setTimeout(() => dropApproval(id), 5000);
     }
   }, 1100);

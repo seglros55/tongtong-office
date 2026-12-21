@@ -1,10 +1,11 @@
 // PermissionRequest 훅: 사무실 창의 결재판에 물어보고, 사람이 누른 답만 세션에 돌려준다.
+// 결재판에는 무슨 일인지 보내지 않는다(누가 결재를 올렸는지만). 내용은 「앱에서 볼게요」로 원래 확인 창에서 본다.
 // 창이 없거나 시간 안에 답이 없거나 「앱에서 볼게요」를 누르면 아무 결정도 하지 않는다.
 // 그러면 원래 앱의 확인 창이 그대로 뜬다. 이 훅이 스스로 승인하는 길은 없다.
 const net = require('net');
 const crypto = require('crypto');
 const { config } = require('../shared.cjs');
-const { askOf, projectOf, readStdin } = require('./describe.cjs');
+const { projectOf, readStdin } = require('./describe.cjs');
 
 let finished = false;
 function done(decision) {
@@ -25,8 +26,6 @@ readStdin((e) => {
     id: crypto.randomUUID(),
     sid: e.session_id,
     proj: projectOf(e.cwd),
-    tool: e.tool_name,
-    ...askOf(e.tool_name, e.tool_input, config.approvalMaxChars), // what, full(빠짐없이 보여 주는지)
     sub: Boolean(e.agent_id),
   };
   const sock = net.connect(config.approvalPipe);
@@ -42,8 +41,7 @@ readStdin((e) => {
     try { r = JSON.parse(buf.slice(0, i)); } catch {}
     clearTimeout(timer);
     sock.destroy();
-    if (!r || r.id !== req.id || (r.decision === 'allow' && !req.full)) return done(); // 다 보여 주지 못한 요청은 허락을 받지 않는다
-    done(r.decision);
+    done(r && r.id === req.id ? r.decision : undefined);
   });
   sock.on('error', () => done());
   sock.on('close', () => done());

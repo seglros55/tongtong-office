@@ -11,7 +11,6 @@
   "titleRefreshSeconds": 20,
   "approvalPipe": "\\\\.\\pipe\\tongtong-office-approval",
   "approvalSeconds": 25,
-  "approvalMaxChars": 600,
   "sound": {
     "permission": true,
     "stop": false,
