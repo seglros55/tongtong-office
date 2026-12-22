@@ -107,6 +107,7 @@ function stateOf(who, m) {
     motto: clean(m.motto, cfg.mottoMaxChars),
     noPrank: m.noPrank === true, // 장난 받지 않기
     look: lookOf(m.look), // 남녀 캐릭터
+    honor: typeof m.honor === 'string' && /^[a-z]{1,10}$/.test(m.honor) ? m.honor : '', // 손님 칭호(fun.js의 HONORS)
     game: m.game === true, // 게임기 TV로 게임 중
   };
 }
@@ -322,7 +323,7 @@ function webJoin(want, out) {
 function webBeat(who, motto) {
   const out = clients.get(who);
   if (!out || !out.web) return;
-  const st = stateOf(who, { motto, look: out.look });
+  const st = stateOf(who, { motto, look: out.look, honor: out.honor });
   lastState.set(who, st);
   relay(st, who);
   line(out, st); // 자기 모습도 같은 방에 그린다
@@ -340,6 +341,7 @@ function webLeave(who, out) {
 // 책장: 목록은 들어올 때와 바뀔 때 주고, 글과 그림은 펼친 책만 그 손님에게 준다
 function booksChanged() { toWeb({ type: 'books', list: books.shown() }); }
 function webSay(who, m) {
+  if (m && m.type === 'honor') { const out = clients.get(who), st = lastState.get(who); if (out && out.web) { out.honor = String(m.id || ''); webBeat(who, st ? st.motto : ''); } return; }
   if (clients.has(who) && m && m.type === 'book') { const b = books.page(String(m.id)); if (b) line(clients.get(who), { ...b, type: 'book' }); return; }
   if (clients.has(who) && m && typeof m === 'object' && !play.take(who, m)) hostSaid(who, m);
 }

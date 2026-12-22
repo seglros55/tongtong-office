@@ -42,6 +42,7 @@ function peerNote(p, t) {
   if (p.lent) return ['🪑 맡아 둔 책상이에요', '지금은 나가 있어요'];
   const hireN = (p.staff || []).reduce((k, s) => k + s.hires, 0);
   return [p.guest ? (p.desk === null ? lent.has(p.title) ? '🪑 책상을 맡아 두고 놀고 있어요' : '👀 구경 중이에요' : '🪑 책상을 빌려 쓰고 있어요') : nowLine(p), since(t - p.joinedAt, '째 함께 있어요'),
+    honorOf(p) && `🏅 ${honorOf(p)}`,
     !p.guest && hireN && `새 직원 ${hireN}명과 함께예요`,
     p.motto && !(shareState.hidden || []).includes(p.title) && `「${p.motto}」`];
 }

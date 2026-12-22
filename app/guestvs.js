@@ -34,6 +34,7 @@ function onVersus(m) {
     return true;
   }
   if (!onFun(m, (who) => staff.get(who), () => staff.values())) return false;
+  if (m.type === 'rpsshow' && m.win && m.win === me) honorAdd('rps');
   if (m.type === 'rpsshow' && m.win) news(m.win, `가위바위보에서 ${m.win === m.a ? m.b : m.a}님을 이겼어요`, C.hand);
   if (m.type === 'snowers') { const was = snowOn; snowOn = m.who.includes(me); if (was !== snowOn || snowOn) fillVersus(); }
   return true;

@@ -1,6 +1,21 @@
 // 손님끼리 놀기 그림: 날아가는 눈, 머리에 쌓인 눈, 눈사람이 된 사람, 가위바위보 손. 앱과 손님 화면이 같이 쓴다.
 'use strict';
 
+// ---- 손님 칭호: 얻는 법은 여기, 세고 고르는 것은 손님 화면(guestplay.js). have(c, b): 지금까지 한 수(c 센 것, b 물고기 수첩) ----
+const HONORS = {
+  fish: { name: '낚시왕', how: '어항 낚시 수첩을 모두 채우기', need: 13, have: (_c, b) => Object.keys(b).length },
+  angler: { name: '초보 낚시꾼', how: '물고기 다섯 가지 낚기', need: 5, have: (_c, b) => Object.keys(b).length },
+  gold: { name: '황금손', how: '황금잉어 낚기', need: 1, have: (_c, b) => (b.gold ? 1 : 0) },
+  butler: { name: '동물 집사', how: '동물 친구 서른 번 돌보기', need: 30, have: (c) => c.care },
+  rps: { name: '가위바위보왕', how: '가위바위보 다섯 번 이기기', need: 5, have: (c) => c.rps },
+  talk: { name: '수다왕', how: '채팅 쉰 번 쓰기', need: 50, have: (c) => c.talk },
+  regular: { name: '단골손님', how: '서로 다른 날 다섯 번 놀러 오기', need: 5, have: (c) => c.days },
+};
+function honorOf(w) { return w && Object.hasOwn(HONORS, w.honor || '') ? HONORS[w.honor].name : ''; }
+function honorGet(name) { return `「${name}」${josa(name, '을', '를').slice(name.length)}`; } // 「동물 집사」를
+// 이름 앞에 칭호. max보다 길면 이름만(책상 명찰은 좁다)
+function honored(w, name, max = 99) { const h = honorOf(w), full = h ? `${h} ${name}` : name; return [...full].length > max ? name : full; }
+
 const HANDS = { scissors: '✌️', rock: '✊', paper: '🖐️' };
 const BALL_FLY = 600;
 const funBalls = []; // { x, y, tx, ty, at }

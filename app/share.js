@@ -60,7 +60,8 @@ function onPeer(m) {
   const guest = !m.sessions; // 세션 0개 = 손님(구경 중)
   const moved = p.spot !== m.spot || p.away !== m.away || p.guest !== guest;
   if (p.guest !== guest) { p.guest = guest; peerSeat(p); }
-  Object.assign(p, { sessions: m.sessions, spot: m.spot, idle: m.idle || m.away, away: m.away, motto: m.motto || '', heard: now(),
+  if (m.honor && m.honor !== p.honor && now() - p.joinedAt > 5000 && honorOf(m)) pushTicker(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand, true);
+  Object.assign(p, { honor: m.honor || '', sessions: m.sessions, spot: m.spot, idle: m.idle || m.away, away: m.away, motto: m.motto || '', heard: now(),
     noPrank: m.noPrank === true, look: m.look, staff: m.staff || [], plan: m.plan || 0, waits: m.waits || 0, day: m.day || null });
   if (m.hand && !p.hand) say(p, '동료 결재 대기', true); // 결재판에는 절대 안 뜬다
   p.hand = m.hand;
@@ -122,7 +123,7 @@ function drawPeerMarks(t) {
     rect(x + 1, y + 3, 5, 4, C.paper); rect(x, y + 2, 7, 1, C.paper); rect(x + 1, y + 1, 5, 1, C.paper); rect(x + 2, y, 3, 1, C.paper);
     rect(x + 3, y + 5, 1, 2, C.trim);
   }
-  drawGuestTags([...peers.values(), ...(player ? [player] : [])].filter((p) => p.guest && !atDesk(p) && !p.leaving && !p.moving).map((p) => ({ x: p.x, y: p.y, text: p.title, color: C.paper })), [...people.values(), ...[...peers.values()].filter((p) => !p.guest || atDesk(p))]);
+  drawGuestTags([...peers.values(), ...(player ? [player] : [])].filter((p) => p.guest && !atDesk(p) && !p.leaving && !p.moving).map((p) => ({ x: p.x, y: p.y, text: honored(p, p.title), color: C.paper })), [...people.values(), ...[...peers.values()].filter((p) => !p.guest || atDesk(p))]);
   drawFun(t, peers.values()); // 눈싸움과 가위바위보(fun.js)
 }
 

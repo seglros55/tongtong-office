@@ -185,7 +185,7 @@ function showJoin(msg) {
 
 function onMsg(m) {
   if (m.type === 'setup') { cfg = { skyHours: m.skyHours || {} }; useTheme(m.theme); setup = { ...setup, ...m }; talkInput.maxLength = setup.talkMaxChars; $('motto').maxLength = setup.mottoMaxChars; $('bookText').maxLength = setup.guestbookMaxChars; return; }
-  if (m.type === 'welcome') { me = m.who; $('join').hidden = true; $('room').hidden = false; $('roomMsg').textContent = ''; newsList = []; enteredAt = now(); openSheet(wide.matches || flat.matches ? '' : 'chatSheet'); playReset(); return; }
+  if (m.type === 'welcome') { me = m.who; $('join').hidden = true; $('room').hidden = false; $('roomMsg').textContent = ''; newsList = []; enteredAt = now(); openSheet(wide.matches || flat.matches ? '' : 'chatSheet'); playReset(); honorCome(); return; }
   if (m.type === 'full') return showJoin('방이 다 찼어요');
   if (m.type === 'bye') return showJoin('방장이 링크를 끊었어요');
   if (m.type === 'moved') return showJoin('다른 창에서 들어와서 여기는 닫았어요');
@@ -219,7 +219,8 @@ function onState(m) {
   w.leaving = false;
   const before = `${w.guest}|${w.spot}|${w.away}`, play = m.game === true, swap = play !== Boolean(w.play);
   if (swap) { w.play = play; w.roam = play ? { act: 'game' } : null; w.arrive = play ? ACTS.game.text : ''; } // 방장이 소파에서 게임한다
-  Object.assign(w, { noPrank: m.noPrank === true, guest: !m.sessions, spot: m.spot || 'desk', hand: m.hand === true, idle: m.idle === true, away: m.away === true, motto: m.motto || '', look: m.look, heard: now() });
+  if (m.honor && m.honor !== w.honor && now() - w.joined > 5000 && honorOf(m)) news(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand);
+  Object.assign(w, { honor: m.honor || '', noPrank: m.noPrank === true, guest: !m.sessions, spot: m.spot || 'desk', hand: m.hand === true, idle: m.idle === true, away: m.away === true, motto: m.motto || '', look: m.look, heard: now() });
   if (w.hand && !w.handShown) { w.handShown = true; say(w, '결재 대기'); } // 결재 내용은 오지 않는다. 말풍선만.
   if (!w.hand) w.handShown = false;
   if (before !== `${w.guest}|${w.spot}|${w.away}` || swap || !w.placed) { w.placed = true; seatAll(); }
@@ -323,12 +324,12 @@ function draw(t) {
     const o = owners.get(i);
     if (!o) return;
     items.push({ y: d.y - 8, f: () => drawSeatBack(i) });
-    items.push({ y: d.y + 1, f: () => { drawDeskBase(i, seated(o) && !o.idle, o.shirt, t); drawNameTag(i, o.who, o.who === me ? C.hand : null, o.hand); motto(d, o.motto); } });
+    items.push({ y: d.y + 1, f: () => { drawDeskBase(i, seated(o) && !o.idle, o.shirt, t); drawNameTag(i, honored(o, o.who, 11), o.who === me ? C.hand : null, o.hand); motto(d, o.motto); } });
   });
   for (const w of list) items.push({ y: w.y, f: () => { drawVisitor(w, t, seated(w)); if (w.guest && !w.moving) { if (!w.roam) drawCup(w.x + 4, w.y - 11); } } });
   items.push(...catItems(t));
   items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
-  drawGuestTags(list.filter((w) => (w.guest || w.play) && !deskGuest(w) && !w.moving).map((w) => ({ x: w.x, y: w.y, text: w.motto ? `${w.who}: ${shortText(w.motto, setup.mottoShowChars)}` : w.who, color: w.who === me ? C.hand : C.paper })), list.filter((w) => !w.guest || deskGuest(w)));
+  drawGuestTags(list.filter((w) => (w.guest || w.play) && !deskGuest(w) && !w.moving).map((w) => ({ x: w.x, y: w.y, text: w.motto ? `${honored(w, w.who)}: ${shortText(w.motto, setup.mottoShowChars)}` : honored(w, w.who), color: w.who === me ? C.hand : C.paper })), list.filter((w) => !w.guest || deskGuest(w)));
   for (const w of list) { if (w.away && !w.play && !w.bubble) awaySign(w); drawBubble(w, t); }
   drawStickies(t);
   drawFun(t, staff.values());
@@ -396,6 +397,7 @@ function sendTalk() {
   lastTalk = now();
   talkInput.value = '';
   post({ type: 'talk', text });
+  honorAdd('talk');
   const w = staff.get(me); if (w) { sayLong(w, text); news(me, '탕비실에서 한마디'); } // 내 말은 바로 그린다(서버는 보낸 사람에게 되돌려 주지 않는다)
 }
 $('talkBtn').addEventListener('click', sendTalk);

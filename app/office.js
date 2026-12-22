@@ -630,7 +630,7 @@ function drawDesk(i, owner, t) {
     rect(d.x + 12, d.y - 4, 5, 4, C.paper); rect(d.x + 12, d.y - 3, 5, 1, C.ramen);
     for (let k = 0; k < 2; k++) rect(d.x + 13 + k * 2 + Math.sin(t / 250 + k), d.y - 6 - k * 2 - ((t / 180) % 3), 1, 2, C.cloud);
   }
-  owner.tagBox = drawNameTag(i, nameOf(owner), owner.dept ? owner.dept.color : null, owner.hand);
+  owner.tagBox = drawNameTag(i, typeof honored === 'function' ? honored(owner, nameOf(owner), 11) : nameOf(owner), owner.dept ? owner.dept.color : null, owner.hand);
 }
 
 // 부서 구역: 같은 부서가 붙은 섬끼리 깔개 하나, 팻말 하나로 묶는다.

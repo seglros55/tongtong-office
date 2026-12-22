@@ -38,9 +38,9 @@
   @keyframes renew { to { transform: rotate(360deg); } }
   #shareBtn.wait .sw { opacity: .5; }
   @media (max-width: 600px) { #bar { gap: 3px; padding-left: 6px; } #bar .barbtn { padding: 0 4px; } #bar .winbtn { width: 20px; padding: 0; } #bar > span:first-child:has(+ #wait:not([hidden])) { display: none; } } /* 좁은 창에서도 닫기 단추가 밀려나지 않게 */
-  #infoActs { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+  #infoActs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 6px; }
   #infoActs:empty { display: none; }
-  #infoActs .mini { border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; color: #2a2639; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 7px; cursor: pointer; }
+  #infoActs .mini { white-space: nowrap; border: 2px solid #2a2639; border-radius: 4px; background: #fffaf0; color: #2a2639; font: 600 11px Pretendard, 'Malgun Gothic', sans-serif; padding: 1px 7px; cursor: pointer; }
   #infoActs .mini:hover { background: #f0e8d8; }
   #infoActs .looks { display: flex; gap: 3px; margin-right: auto; }
   #infoActs .mini.on { background: #ffd23f; }

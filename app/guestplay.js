@@ -50,6 +50,43 @@ function toggleSit() {
   post({ type: 'sit' });
 }
 
+// ---- 칭호(fun.js의 HONORS): 이 브라우저에서 센다. 다 모으면 얻고, 얻은 것 가운데 하나를 이름 앞에 단다 ----
+let honorCount = { care: 0, rps: 0, talk: 0, days: 0, day: '' }, honorGot = [], honorOn = '';
+try {
+  const k = JSON.parse(localStorage.getItem('honors')) || {};
+  for (const n of ['care', 'rps', 'talk', 'days']) honorCount[n] = Math.max(0, Math.floor(Number(k.count && k.count[n]) || 0));
+  honorCount.day = String((k.count && k.count.day) || '');
+  honorGot = (Array.isArray(k.got) ? k.got : []).filter((id) => Object.hasOwn(HONORS, id));
+  if (honorGot.includes(k.on)) honorOn = k.on;
+} catch {}
+function saveHonors() { try { localStorage.setItem('honors', JSON.stringify({ count: honorCount, got: honorGot, on: honorOn })); } catch {} fillHonors(); }
+function honorAdd(what) { honorCount[what]++; saveHonors(); }
+function honorCome() { // 들어올 때마다: 달고 있던 칭호를 알리고 온 날을 센다
+  const day = new Date().toDateString();
+  if (honorCount.day !== day) { honorCount.day = day; honorCount.days++; saveHonors(); }
+  if (honorOn) post({ type: 'honor', id: honorOn });
+}
+function wearHonor(id) { honorOn = id; saveHonors(); post({ type: 'honor', id }); }
+function checkHonors() {
+  if (dark || !staff.get(me)) return;
+  const fresh = Object.keys(HONORS).filter((id) => !honorGot.includes(id) && HONORS[id].have(honorCount, fishBook) >= HONORS[id].need);
+  if (!fresh.length) return;
+  honorGot.push(...fresh);
+  wearHonor(fresh[0]); // 새로 얻은 것을 바로 단다. 한꺼번에 얻으면 위에 적힌 것부터
+  playSay(`칭호 ${fresh.map((id, i) => (i < fresh.length - 1 ? `「${HONORS[id].name}」` : honorGet(HONORS[id].name))).join(', ')} 얻었어요! 「내 캐릭터」에서 바꿔 달 수 있어요`);
+}
+function fillHonors() {
+  const pick = (id, text) => { const b = mk('button', `play${honorOn === id ? ' on' : ''}`, text); b.setAttribute('aria-pressed', honorOn === id); return b; };
+  const none = pick('', '안 달기');
+  none.addEventListener('click', () => { $('honorHow').textContent = ''; wearHonor(''); });
+  $('honorList').replaceChildren(none, ...Object.entries(HONORS).map(([id, h]) => {
+    const got = honorGot.includes(id), b = pick(id, got ? `🏅 ${h.name}` : `🔒 ${h.name} ${Math.min(h.need, h.have(honorCount, fishBook))}/${h.need}`);
+    b.classList.toggle('locked', !got);
+    b.addEventListener('click', () => { $('honorHow').textContent = `${h.name}: ${h.how}`; if (got) wearHonor(id); });
+    return b;
+  }));
+}
+
 // ---- 고양이: 방장 화면에 있는 그 고양이 ----
 const gcat = { on: false, x: 150, y: 84, dir: 1, path: [], pose: 'sit', speed: 24, meals: [], petUntil: 0, host: false, meow: false, end: 1, coat: 'orange' };
 const gemperor = { ...gcat, path: [], meals: [], coat: 'blue', name: '황제' }; // 러시안 블루(방장 앱이 예전 판이면 안 온다)
@@ -142,7 +179,7 @@ async function careFor(what, c = gcat) {
     const side = c.x > 24 ? -13 : 13;
     walkMe({ act: '', x: Math.round(c.x + side), y: Math.round(Math.max(70, c.y)) });
   }
-  if (await post({ type: 'catdo', do: what, cat: gcats.indexOf(c) + 1 })) { playSay(empty ? '다 떨어져서 주문했어요. 곧 택배가 와요' : CARED[what]()); news(me, empty ? careText('order', gcats) : what === 'pet' && c.name ? `${josa(c.name, '을', '를')} 쓰다듬었어요` : careText(what, gcats)); }
+  if (await post({ type: 'catdo', do: what, cat: gcats.indexOf(c) + 1 })) { honorAdd('care'); playSay(empty ? '다 떨어져서 주문했어요. 곧 택배가 와요' : CARED[what]()); news(me, empty ? careText('order', gcats) : what === 'pet' && c.name ? `${josa(c.name, '을', '를')} 쓰다듬었어요` : careText(what, gcats)); }
 }
 
 // ---- 게임기 TV: 고른 게임을 방 위에 겹쳐 띄운다. 하는 동안 내 캐릭터는 소파에 앉아 조종기를 잡는다 ----
@@ -241,6 +278,7 @@ function startPlay() {
   document.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careFor(b.dataset.care, gcats[(b.dataset.cat || 1) - 1])));
   $('sitBtn').addEventListener('click', toggleSit);
   $('sitOff').addEventListener('click', dropDesk);
+  fillHonors(); setInterval(checkHonors, 1000);
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
   fillArcade($('arcadeBody'), playGame);
   $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));

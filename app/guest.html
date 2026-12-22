@@ -38,7 +38,7 @@
   .sheet button:hover { background: #f0e8d8; }
   .sheet button:active { background: #2a2639; color: #fff; }
   .sheet button:disabled { opacity: 0.45; }
-  .sheet button.on { background: #ffd23f; }
+  .sheet button.on { background: #ffd23f; } .sheet button.locked { opacity: 0.6; } #honorList { flex-wrap: wrap; } #honorList button { flex: 0 1 auto; }
   .row { display: flex; gap: 6px; margin-top: 6px; }
   .row input { flex: 1; }
   .row.pets { flex-wrap: wrap; }
@@ -154,7 +154,7 @@
     <button class="barbtn" data-sheet="vsSheet" title="가위바위보와 눈싸움">손님끼리</button>
     <button class="barbtn" data-sheet="noteSheet" title="쪽지와 장난, 박수">쪽지</button>
     <button class="barbtn" data-sheet="bookSheet" title="방장에게 한 줄 남기기">방명록</button>
-    <button class="barbtn" data-sheet="meSheet" title="남자와 여자, 오늘의 한마디">내 캐릭터</button>
+    <button class="barbtn" data-sheet="meSheet" title="남자와 여자, 오늘의 한마디, 칭호">내 캐릭터</button>
     <button class="barbtn" id="popBtn" title="사무실만 작은 창으로 따로 띄워요">따로</button>
     <button class="barbtn" id="leaveBtn" title="나가기" aria-label="나가기">×</button>
   </div>
@@ -241,6 +241,9 @@
           <div class="row"><button class="play" data-look="m">남자</button><button class="play" data-look="f">여자</button></div>
           <label for="motto">오늘의 한마디(이름표에는 앞부분만)</label>
           <div class="row"><input id="motto" maxlength="100" placeholder="오늘의 한마디"><button id="mottoBtn">붙이기</button></div>
+          <p class="note">칭호는 이름 앞에 붙어요. 잠긴 칭호를 누르면 얻는 법이 나와요.</p>
+          <div class="row" id="honorList"></div>
+          <p class="note" id="honorHow"></p>
         </div>
       </div>
     </div></div>
