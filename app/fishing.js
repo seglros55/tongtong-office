@@ -1,29 +1,23 @@
 // 어항 낚시: 어항을 가까이 본 화면(petcare.js)에서 한다. 방장 창과 손님 화면이 같이 쓰고, 잡은 물고기는 저마다 자기 화면에만 남는다.
 'use strict';
 
-// when: 만날 수 있는 때(하늘 시각은 config.skyHours). floor: 바닥에 사는 친구. rare: 가끔만. deep: 다니는 깊이(0이 물 위, 1이 바닥)
+// winter: 겨울에만. floor: 바닥에 사는 친구. rare: 가끔만. deep: 다니는 깊이(0이 물 위, 1이 바닥)
 const CATCHES = [
   { id: 'crucian', name: '붕어', text: '누구보다 먼저 인사하러 와요', shape: 'fish', deep: 0.5, body: 'metal', fin: 'metalDark', size: 0.9, speed: 18 },
   { id: 'minnow', name: '송사리', text: '작아도 제일 빨라요', shape: 'fish', deep: 0.15, body: 'cupStack', fin: 'cloud', size: 0.5, speed: 44 },
   { id: 'crab', name: '꽃게', text: '옆으로만 인사해요', shape: 'crab', size: 1, speed: 14, floor: true },
-  { id: 'trout', name: '무지개송어', text: '햇빛을 받으면 일곱 빛깔이에요', shape: 'trout', deep: 0.3, size: 1, speed: 32, when: 'day' },
-  { id: 'butterfly', name: '나비고기', text: '물속에서 나비처럼 날아요', shape: 'butterfly', deep: 0.42, size: 0.9, speed: 20, when: 'day' },
-  { id: 'sunset', name: '노을잉어', text: '노을을 먹고 붉어졌대요', shape: 'koi', deep: 0.6, body: 'skyDusk', mark: 'skyDawn', size: 1.1, speed: 18, when: 'dusk' },
-  { id: 'catfish', name: '달빛메기', text: '수염으로 달빛을 느껴요', shape: 'catfish', deep: 0.85, size: 1.1, speed: 12, when: 'night' },
-  { id: 'squid', name: '꼬마 오징어', text: '밤이 되면 반짝반짝 빛나요', shape: 'squid', deep: 0.7, size: 0.9, speed: 22, when: 'night' },
-  { id: 'star', name: '별가사리', text: '하늘에서 떨어진 별인 줄 알아요', shape: 'star', size: 1, speed: 2, floor: true, when: 'night' },
-  { id: 'smelt', name: '빙어', text: '얼음처럼 속이 비쳐요', shape: 'fish', deep: 0.2, body: 'cloud', fin: 'rain', size: 0.6, speed: 34, when: 'winter' },
-  { id: 'shrimp', name: '산타새우', text: '빨간 모자를 벗는 법이 없어요', shape: 'shrimp', deep: 0.8, size: 0.9, speed: 16, when: 'winter' },
+  { id: 'trout', name: '무지개송어', text: '햇빛을 받으면 일곱 빛깔이에요', shape: 'trout', deep: 0.3, size: 1, speed: 32 },
+  { id: 'butterfly', name: '나비고기', text: '물속에서 나비처럼 날아요', shape: 'butterfly', deep: 0.42, size: 0.9, speed: 20 },
+  { id: 'sunset', name: '노을잉어', text: '노을을 먹고 붉어졌대요', shape: 'koi', deep: 0.6, body: 'skyDusk', mark: 'skyDawn', size: 1.1, speed: 18 },
+  { id: 'catfish', name: '달빛메기', text: '수염으로 달빛을 느껴요', shape: 'catfish', deep: 0.85, size: 1.1, speed: 12 },
+  { id: 'squid', name: '꼬마 오징어', text: '밤이 되면 반짝반짝 빛나요', shape: 'squid', deep: 0.7, size: 0.9, speed: 22 },
+  { id: 'star', name: '별가사리', text: '하늘에서 떨어진 별인 줄 알아요', shape: 'star', size: 1, speed: 2, floor: true },
+  { id: 'smelt', name: '빙어', text: '얼음처럼 속이 비쳐요', shape: 'fish', deep: 0.2, body: 'cloud', fin: 'rain', size: 0.6, speed: 34, winter: true },
+  { id: 'shrimp', name: '산타새우', text: '빨간 모자를 벗는 법이 없어요', shape: 'shrimp', deep: 0.8, size: 0.9, speed: 16, winter: true },
   { id: 'gold', name: '황금잉어', text: '보는 사람에게 좋은 일이 생긴대요', shape: 'koi', deep: 0.75, body: 'hand', mark: 'warn', size: 1.2, speed: 16, rare: true },
   { id: 'boot', name: '장화 한 짝', text: '나머지 한 짝은 어디 있을까요', shape: 'boot', size: 1, speed: 0, floor: true },
 ];
-const FISH_WHEN = { day: '아침이나 낮에 만나요', dusk: '노을 질 때 만나요', night: '밤에 만나요', winter: '겨울에 만나요' };
-function fishHere(f) { // 지금 만날 수 있나
-  if (!f.when) return true;
-  if (f.when === 'winter') return Boolean(decor.snow) || [11, 0, 1].includes(new Date().getMonth());
-  const sky = skyPhase();
-  return sky === f.when || (f.when === 'day' && sky === 'dawn');
-}
+function fishHere(f) { return !f.winter || Boolean(decor.snow) || [11, 0, 1].includes(new Date().getMonth()); } // 지금 만날 수 있나
 
 // ───────── 잡은 물고기 ─────────
 let fishBook = {}; // id → { n: 잡은 수, at: 마지막으로 잡은 때 }
@@ -98,7 +92,7 @@ function fishTune(id) { if (typeof touchTune === 'function') touchTune(id); } //
 function phase(name, t, ms) { fishing.phase = name; fishing.at = t; fishing.until = t + ms; }
 function pickCatch() {
   const here = CATCHES.filter((f) => fishHere(f) && !wild.some((w) => w.f === f));
-  const bag = here.map((f) => [f, (f.rare ? 0.4 : f.shape === 'boot' ? 0.8 : f.when ? 2.5 : 2) * (fishBook[f.id] ? 1 : 1.6)]);
+  const bag = here.map((f) => [f, (f.rare ? 0.4 : f.shape === 'boot' ? 0.8 : f.winter ? 2.5 : 2) * (fishBook[f.id] ? 1 : 1.6)]);
   let r = Math.random() * bag.reduce((s, b) => s + b[1], 0);
   for (const [f, w] of bag) { r -= w; if (r <= 0) return f; }
   return bag[0][0];
@@ -239,7 +233,7 @@ function drawFishingOver(t) {
   if (fishing.phase === 'card') drawFishCard(t);
   if (fishPick && t < fishPick.until) {
     const { f } = fishPick, has = fishBook[f.id];
-    return has ? `${f.name}: ${f.text} (${has.n}번)` : `아직 못 만났어요. ${f.rare ? '아주 가끔 나와요' : FISH_WHEN[f.when] || '언제든 만나요'}`;
+    return has ? `${f.name}: ${f.text} (${has.n}번)` : `아직 못 만났어요. ${f.rare ? '아주 가끔 나와요' : f.winter ? '겨울에 만나요' : '언제든 만나요'}`;
   }
   return t < fishing.sayUntil ? fishing.say : '';
 }
