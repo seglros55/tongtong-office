@@ -474,6 +474,7 @@ ipcMain.handle('shareInvite', (ev) => {
 });
 ipcMain.on('shareOn', (ev, want) => { if (!fromWin(ev)) return; if (want) share.start(); else share.stop(); });
 ipcMain.on('shareSay', (ev, m) => { if (fromWin(ev)) share.say(m); });
+ipcMain.on('shareDesk', (ev, m) => { if (fromWin(ev)) share.desk(m); });
 ipcMain.on('shareCat', (ev, m) => { if (fromWin(ev)) share.cat(m); });
 ipcMain.on('shareMine', (ev, m) => { if (fromWin(ev) && m && typeof m === 'object') share.mine(m); });
 

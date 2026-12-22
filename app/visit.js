@@ -1,8 +1,31 @@
 // 손님 놀이(방장 화면 쪽): 걸어 다니는 손님, 손님이 돌보는 고양이. 고양이 모습은 손님 화면에도 보낸다.
 'use strict';
 
+// 놀러 온 손님은 남는 책상에만 앉는다. 직원이 더 필요하면 비켜 준다(office.js seat)
+const SIT_ORDER = [5, 2, 4, 1, 0]; // 손님 화면에서 방장이 쓰는 3번은 뺀다
+function atDesk(p) { return Boolean(p.guest && p.desk !== null); }
+function freeDesk() {
+  const free = SIT_ORDER.filter((k) => !deskShown(k)); // 인계 상자가 놓인 책상도 뺀다
+  return free.find((i) => islandOwner[DESKS[i].col] === null) ?? free[0]; // 되도록 부서 구역 밖
+}
+function guestSit(p) {
+  if (atDesk(p)) return;
+  const k = freeDesk();
+  if (k !== undefined) p.desk = k; // 답이 돌아오기 전에 다른 손님이 같은 책상을 고르지 않게
+  window.office.shareDesk({ who: p.title, desk: k });
+}
+function guestUp(p) {
+  p.desk = null; p.roam = null;
+  roamTo(p, null);
+  window.office.shareDesk({ who: p.title, desk: -1 });
+}
+function guestYield() { // 가장 늦게 온 손님부터 비켜 준다
+  const p = [...peers.values()].filter(atDesk).pop();
+  if (p) guestUp(p);
+  return Boolean(p);
+}
 function roamTo(p, roam) {
-  if (p.talkUntil) return; // 한마디가 끝나면 peerSpotPos가 이 자리로 데려다 준다
+  if (p.talkUntil && !atDesk(p)) return; // 한마디가 끝나면 peerSpotPos가 이 자리로 데려다 준다
   const to = (roam && walkSpot(p.title, roam)) || sofaSeat(p);
   p.path = walkRoute(p, to);
   p.arrive = (roam && ACTS[roam.act] && ACTS[roam.act].text) || '';
@@ -12,10 +35,15 @@ function onVisit(m) {
     if (m.type === 'rpsshow' && m.win) pushTicker(m.win, `가위바위보에서 ${m.win === m.a ? m.b : m.a}님을 이겼어요`, C.hand, true);
     return;
   }
-  if (!['walk', 'catdo'].includes(m.type)) return;
+  if (!['walk', 'catdo', 'sit'].includes(m.type)) return;
   const p = peers.get(`peer:${m.who}`);
   if (!p || p.leaving) return;
   const hid = hiddenSet().has(m.who);
+  if (m.type === 'sit') return guestSit(p);
+  if (m.type === 'walk' && m.act === 'desk') {
+    if (p.desk !== m.desk) { if (deskShown(m.desk)) return freeDesk() === undefined ? guestUp(p) : guestSit(p); p.desk = m.desk; }
+    p.talkUntil = 0; // 말하던 중이어도 바로 앉는다
+  } else if (m.type === 'walk' && p.guest) p.desk = null;
   if (m.type === 'walk') { p.roam = m.act === 'sofa' ? null : { act: m.act, x: m.x, y: m.y }; roamTo(p, p.roam); }
   if (m.type === 'catdo' && !hid) careCat(p, m.do, cats[m.cat - 1] ? m.cat - 1 : 0);
 }

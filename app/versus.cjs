@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 // 걷는 길은 화면과 같은 코드(room.js, walk.js)로 계산해야 눈이 맞았는지 화면과 어긋나지 않는다
-const geo = vm.runInNewContext(`${['room.js', 'walk.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^'use strict';/m, '')).join('\n')}\n({ walkRoute, walkSpot, guestSeat, PLACES });`, {});
+const geo = vm.runInNewContext(`${['room.js', 'walk.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^'use strict';/m, '')).join('\n')}\n({ walkRoute, walkSpot, guestSeat, sitAt, PLACES });`, {});
 
 const ASK_MS = 20000, PICK_MS = 10000, RESULT_MS = 1500;
 const BALL_MS = 600, BALL_HIT = 12, THROW_GAP = 900, FREEZE_HITS = 3, FREEZE_MS = 5000, SPEED = 55;
@@ -38,6 +38,7 @@ function where(who) {
   return w;
 }
 function walked(at) { const w = where(at.who); if (w) w.path = geo.walkRoute(w, geo.walkSpot(at.who, at) || w.seat); }
+function seatOf(k) { return geo.sitAt(k); }
 function frozen(who) { const s = snowers.get(who); return Boolean(s && s.frozen > Date.now()); }
 
 // ---- 가위바위보 ----
@@ -149,4 +150,4 @@ function reset() { for (const m of matches) clearTimeout(m.timer); matches.clear
 function welcome(who) { if (snowers.size) api.to(who, snowState()); }
 
 function init(options) { api = options.api; moveTo = options.moveTo; }
-module.exports = { init, join, walked, frozen, rps, snowTake, left, reset, welcome };
+module.exports = { init, join, walked, seatOf, frozen, rps, snowTake, left, reset, welcome };

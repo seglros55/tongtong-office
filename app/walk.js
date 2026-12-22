@@ -62,6 +62,19 @@ function guestSeat(i) {
   return { x: x + again * 5, y: y + again * 3 }; // 자리보다 많으면 조금 비켜서
 }
 
+// 책상 의자 자리
+function sitAt(k) { const d = DESKS[k]; return d ? { x: d.x + 26, y: d.y - 2 } : null; }
+// 놀러 온 손님이 앉은 책상의 깔개. 위아래 둘 다 손님이면 하나로 잇는다
+function drawGuestMats(desks) {
+  for (const k of desks) {
+    const x = DESKS[k].x + 1, below = k + DESK_COLS, y = k < DESK_COLS ? 92 : 134;
+    if (k >= DESK_COLS && desks.includes(k - DESK_COLS)) continue; // 윗줄에서 같이 그렸다
+    if (desks.includes(below)) drawMat(x, y, x + 54, 170, C.paper, '손님');
+    else if (below < DESKS.length && deskShown(below)) { ctx.save(); ctx.globalAlpha = 0.28; rect(x, y, 54, 36, C.paper); ctx.restore(); } // 팻말이 아랫사람 얼굴에 가린다
+    else drawMat(x, y, x + 54, y + 36, C.paper, '손님');
+  }
+}
+
 // 손님 명찰(찻잔과 이름)을 한꺼번에: 겹치면 왼쪽 사람부터 한 줄씩 아래로 내린다
 // faces: 책상에 앉은 사람들. 이름표가 얼굴을 가리게 되면 손님 머리 위로 올린다
 function drawGuestTags(tags, faces = []) { // [{ x, y, text, color }]

@@ -17,7 +17,7 @@ function peerDesks() { return new Set([...peers.values()].map((p) => p.desk).fil
 
 // 동료 자리: 동료 섬의 빈 책상, 없으면 문 옆에 선다
 function peerSeat(p) {
-  if (p.guest) { p.desk = null; return; } // 손님은 책상을 차지하지 않는다
+  if (p.guest) { p.desk = null; return; } // 손님 책상은 손님이 앉겠다고 할 때 정한다(visit.js)
   const used = new Set([...people.values()].map((x) => x.desk).filter((k) => k !== null));
   for (const q of peers.values()) if (q !== p && q.desk !== null) used.add(q.desk);
   const k = ISLANDS[PEER_ISLAND].find((d) => !used.has(d));
@@ -36,6 +36,8 @@ function peerSpotPos(p) {
   return spotPos(p, p.spot);
 }
 
+function guestBack(p) { const to = peerSpotPos(p); if (p.path.length || Math.hypot(p.x - to.x, p.y - to.y) > 1) p.path = walkRoute(p, to); } // 이미 제자리면 안 움직인다
+
 function onPeer(m) {
   if (m.type === 'reset') { for (const p of peers.values()) peerLeave(p); return; }
   const key = `peer:${m.who}`;
@@ -49,6 +51,7 @@ function onPeer(m) {
     });
     peers.set(key, p);
     peerSeat(p);
+    window.office.shareDesk({ who: m.who, ask: true }); // 창을 새로 띄웠으면 앉아 있던 자리를 되찾는다
     if (typeof hearPeer === 'function') hearPeer(p);
     pushTicker(m.who, '동료가 들어왔어요', p.shirt);
   }
@@ -61,7 +64,7 @@ function onPeer(m) {
   if (m.hand && !p.hand) say(p, '동료 결재 대기', true); // 결재판에는 절대 안 뜬다
   p.hand = m.hand;
   if (moved && !(p.talkUntil > now())) { // 탕비실에서 말하는 동안은 그대로
-    if (guest) p.path = walkRoute(p, peerSpotPos(p)); else goTo(p, peerSpotPos(p));
+    if (guest) guestBack(p); else goTo(p, peerSpotPos(p));
     if (!p.away && !guest && m.spot !== 'desk') say(p, SPOT_LABEL[m.spot] || '');
   }
 }
@@ -76,7 +79,7 @@ function tickPeers(dt) {
   const t = now();
   for (const p of peers.values()) {
     if (!p.leaving && t - p.heard > cfg.share.goneSeconds * 1000) peerLeave(p); // 소식이 끊기면 나간다
-    if (p.talkUntil && t > p.talkUntil) { p.talkUntil = 0; if (p.me) peerLeave(p); else if (!p.leaving) { if (p.guest) p.path = walkRoute(p, peerSpotPos(p)); else goTo(p, peerSpotPos(p)); } } // 한마디 끝(talk.js)
+    if (p.talkUntil && t > p.talkUntil) { p.talkUntil = 0; if (p.me) peerLeave(p); else if (!p.leaving) { if (p.guest) guestBack(p); else goTo(p, peerSpotPos(p)); } } // 한마디 끝(talk.js)
     if (p.leaving && !p.out && t > p.waveUntil) { p.out = true; p.desk = null; goTo(p, PLACES.door); }
     step(p, dt);
     if (p.out && !p.path.length) peers.delete(p.sid);
@@ -93,10 +96,10 @@ function peerItems(t) {
   return [{ y: SOFA.y + 7, f: drawSofa }, ...book, ...(player ? [{ y: player.y, f: () => drawVisitor(player, t, !player.moving) }] : []), ...[...peers.values()].map((p) => ({
     y: p.y,
     f: () => {
-      const s = p.guest ? sofaSeat(p) : deskSeat(p);
+      const s = p.guest && !atDesk(p) ? sofaSeat(p) : deskSeat(p);
       const seated = !p.moving && Math.abs(p.x - s.x) < 1 && Math.abs(p.y - s.y) < 1;
       drawVisitor(p, t, seated);
-      if (p.guest && seated) drawCup(p.x + 4, p.y - 11); // 찻잔
+      if (p.guest && seated && !atDesk(p)) drawCup(p.x + 4, p.y - 11); // 찻잔
       if (p.away) {
         rect(p.x - 9, p.y - 31, 18, 7, C.paper);
         ctx.save(); ctx.font = `700 4.5px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = C.bubbleText;
@@ -118,7 +121,7 @@ function drawPeerMarks(t) {
     rect(x + 1, y + 3, 5, 4, C.paper); rect(x, y + 2, 7, 1, C.paper); rect(x + 1, y + 1, 5, 1, C.paper); rect(x + 2, y, 3, 1, C.paper);
     rect(x + 3, y + 5, 1, 2, C.trim);
   }
-  drawGuestTags([...peers.values(), ...(player ? [player] : [])].filter((p) => p.guest && !p.leaving && !p.moving).map((p) => ({ x: p.x, y: p.y, text: p.title, color: C.paper })), [...people.values(), ...[...peers.values()].filter((p) => !p.guest)]);
+  drawGuestTags([...peers.values(), ...(player ? [player] : [])].filter((p) => p.guest && !atDesk(p) && !p.leaving && !p.moving).map((p) => ({ x: p.x, y: p.y, text: p.title, color: C.paper })), [...people.values(), ...[...peers.values()].filter((p) => !p.guest || atDesk(p))]);
   drawFun(t, peers.values()); // 눈싸움과 가위바위보(fun.js)
 }
 

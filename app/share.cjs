@@ -343,6 +343,7 @@ function webSay(who, m) {
   if (clients.has(who) && m && typeof m === 'object' && !play.take(who, m)) hostSaid(who, m);
 }
 function cat(m) { if (server) play.cat(m); }
+function desk(m) { if (server) play.desk(m); }
 let web = { status: () => ({}), start() {}, stop() {}, kick() {}, unbanAll() {} }; // web.cjs나 relay.cjs가 채운다
 function setWeb(api) { web = api; }
 function newLink() { if (web.newLink) web.newLink(); }
@@ -499,7 +500,7 @@ function init(options) {
   send = options.send;
   loadChat();
   setInterval(pruneChat, 600000).unref();
-  play.init({ config: cfg, api: { relay, broadcast, send, hostName, clean: (n) => clean(n, NAME_MAX), to: (who, m) => line(clients.get(who), m) } });
+  play.init({ config: cfg, api: { has: (who) => clients.has(who), relay, broadcast, send, hostName, clean: (n) => clean(n, NAME_MAX), to: (who, m) => line(clients.get(who), m) } });
 }
 
-module.exports = { init, booksChanged, invite, readGuestbook, deleteGuestbook, readChat, deleteChat, kick, unbanAll, inviteAddress, start, stop, save, status, mine, cat, say, clean, report, privateIp, ipv4, isHost, setWeb, webJoin, webBeat, webLook, webLeave, webSay, newLink, readSettings, writeSettings, NAME_MAX };
+module.exports = { init, booksChanged, invite, readGuestbook, deleteGuestbook, readChat, deleteChat, kick, unbanAll, inviteAddress, start, stop, save, status, mine, cat, desk, say, clean, report, privateIp, ipv4, isHost, setWeb, webJoin, webBeat, webLook, webLeave, webSay, newLink, readSettings, writeSettings, NAME_MAX };

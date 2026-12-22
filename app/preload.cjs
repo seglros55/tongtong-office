@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('office', {
   guestbookDel: (at, from) => ipcRenderer.send('guestbookDel', at, from),
   onGuestbook: (cb) => ipcRenderer.on('guestbook', (_e, m) => cb(m)),
   shareMine: (m) => ipcRenderer.send('shareMine', m),
+  shareDesk: (m) => ipcRenderer.send('shareDesk', m),
   shareCat: (m) => ipcRenderer.send('shareCat', m),
   shareSay: (m) => ipcRenderer.send('shareSay', m),
   onShare: (cb) => ipcRenderer.on('share', (_e, m) => cb(m)),

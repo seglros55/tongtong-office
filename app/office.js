@@ -82,12 +82,14 @@ function islandFree(i, used) { return !onPeerIsland(i) && islandOwner[i] === nul
 // 아무도 안 남은 섬은 팻말을 내린다.
 function releaseIslands() {
   const used = occupied();
+  if (typeof peers !== 'undefined') for (const p of peers.values()) if (atDesk(p)) used.delete(p.desk); // 빌려 앉은 손님은 부서가 아니다
   ISLANDS.forEach((ks, i) => { if (!onPeerIsland(i) && ks.every((k) => !used.has(k))) islandOwner[i] = null; });
 }
 
 function seat(p) {
   p.dept = deptOf(p);
   if (pickDesk(p)) return;
+  if (typeof guestYield === 'function' && guestYield()) return seat(p); // 놀러 온 손님이 먼저 비켜 준다(visit.js)
   evictOldest(p);
   seat(p);
 }
@@ -669,6 +671,7 @@ function draw() {
   if (typeof drawAwards === 'function') drawAwards();
   drawTouches(t); // 눌러 본 물건의 반응(room.js)
   drawZones();
+  if (typeof peers !== 'undefined') drawGuestMats([...peers.values()].filter(atDesk).map((p) => p.desk));
   const seat = (p) => { const s = deskSeat(p); return !p.moving && p.spot === 'desk' && Math.abs(p.x - s.x) < 1 && Math.abs(p.y - s.y) < 1; };
   drawNightGlow(seat);
 

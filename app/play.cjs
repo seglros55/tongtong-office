@@ -34,6 +34,10 @@ function take(who, m) {
     api.relay(at, who);
     return true;
   }
+  if (m.type === 'sit') { // 빈 책상 고르기는 직원 자리를 아는 방장 창(visit.js)이 한다
+    if (!versus.frozen(who) && !tooSoon(who, 'sit', 500)) api.send('share', { type: 'sit', who });
+    return true;
+  }
   if (m.type === 'catdo') {
     if (Object.hasOwn(CAT_GAP, m.do) && !tooSoon(who, m.do, CAT_GAP[m.do])) api.send('share', { type: 'catdo', who, do: m.do, cat: m.cat === 2 || m.cat === 3 ? m.cat : 1 });
     return true;
@@ -44,9 +48,26 @@ function take(who, m) {
 }
 // 심판이 손님을 옮긴다(가위바위보 자리, 얼어붙은 자리). 본인 화면에도 보낸다
 function moveTo(who, x, y, stay) {
+  if (stay && (places.get(who) || {}).act === 'desk') return; // 앉은 채 얼었다. 자리는 그대로
   const at = { type: 'walk', who, act: '', x, y, force: true };
   places.set(who, at);
   if (!stay) { versus.walked(at); api.relay(at); }
+}
+// 방장 창이 정한 손님 책상. desk가 -1이면 비우기, 없으면 빈 책상이 없다는 뜻. ask는 창을 새로 띄웠을 때 자리 되묻기
+function desk(m) {
+  if (!m || typeof m !== 'object') return;
+  const who = String(m.who || '');
+  if (!api.has(who)) return;
+  if (m.ask) { const at = places.get(who); if (at) api.send('share', at); return; }
+  if (!Number.isInteger(m.desk)) return api.to(who, { type: 'desk', say: 'full' });
+  const up = m.desk < 0;
+  if (up && (places.get(who) || {}).act !== 'desk') return;
+  if (!up && !versus.seatOf(m.desk)) return;
+  const at = up ? { type: 'walk', who, act: 'sofa', x: 0, y: 0, force: true } : { type: 'walk', who, act: 'desk', desk: m.desk, ...versus.seatOf(m.desk), force: true };
+  places.set(who, at);
+  versus.walked(at);
+  api.relay(at);
+  if (up) api.to(who, { type: 'desk', say: 'up' });
 }
 function welcome(who, seat) {
   versus.join(who, seat);
@@ -76,4 +97,4 @@ function cat(m) {
 }
 
 function init(options) { api = options.api; versus.init({ api, moveTo }); }
-module.exports = { init, take, welcome, left, reset, cat };
+module.exports = { init, take, desk, welcome, left, reset, cat };

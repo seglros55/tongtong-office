@@ -48,7 +48,7 @@ function seatPlayer() {
     if (on && !player.roam) player.arrive = ACTS.game.text;
     player.roam = on ? { act: 'game' } : null;
   }
-  if (want !== Boolean(here)) for (const p of peers.values()) if (p.guest && !p.leaving && !p.talkUntil) p.path = walkRoute(p, peerSpotPos(p)); // 손님들이 한 칸씩 비켜 앉는다
+  if (want !== Boolean(here)) for (const p of peers.values()) if (p.guest && !p.leaving && !p.talkUntil) guestBack(p); // 손님들이 한 칸씩 비켜 앉는다
 }
 function setGameOpen(on) {
   if (on === gameOpen) return;

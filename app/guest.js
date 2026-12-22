@@ -228,10 +228,12 @@ function onState(m) {
 // 주인 있는 책상만 보인다(빈 책상은 안 그린다). 자리는 방장 창처럼 왼쪽 아래부터.
 function deskShown(k) { return [...staff.values()].some((w) => w.desk === k && !w.leaving); } // walk.js도 본다
 
+function deskGuest(w) { return Boolean(w.guest && w.roam && w.roam.act === 'desk'); } // 책상을 빌려 앉은 손님(guestplay.js)
+
 // 세션 있는 사람은 들어온 순서대로 책상, 손님은 소파(차면 커피 머신 앞)
 function seatAll() {
   const list = [...staff.values()].filter((w) => !w.leaving);
-  const used = new Set();
+  const used = new Set(list.filter(deskGuest).map((w) => w.desk));
   for (const w of list.filter((x) => !x.guest)) {
     if (w.desk === undefined || w.desk === null || used.has(w.desk)) w.desk = DESK_ORDER.find((k) => !used.has(k) && !list.some((o) => o !== w && o.desk === k && !o.guest)) ?? null;
     if (w.desk !== null) used.add(w.desk);
@@ -239,7 +241,7 @@ function seatAll() {
   let g = list.some((w) => w.play) ? 1 : 0; // 게임하는 방장이 맨 왼쪽, 손님은 한 칸씩 비켜 앉는다
   for (const w of list) {
     if (w.guest && w.play) { w.desk = null; w.home = guestSeat(0); }
-    else if (w.guest) { w.desk = null; w.home = guestSeat(g++); }
+    else if (w.guest) { if (!deskGuest(w)) w.desk = null; w.home = guestSeat(g++); }
     else if (w.desk === null) w.home = { x: PLACES.door.x + 8, y: 74 };
     else { const d = DESKS[w.desk]; w.home = { x: d.x + 26, y: d.y - 2 }; }
     const roam = w.guest && w.roam && walkSpot(w.who, w.roam);
@@ -298,7 +300,7 @@ function rescale() {
   ctx.imageSmoothingEnabled = false;
 }
 
-function seated(w) { return !w.moving && w.desk !== null && w.desk !== undefined && !w.guest && Math.abs(w.x - w.home.x) < 1 && Math.abs(w.y - w.home.y) < 1; }
+function seated(w) { if (deskGuest(w)) return !w.moving; return !w.moving && w.desk !== null && w.desk !== undefined && !w.guest && Math.abs(w.x - w.home.x) < 1 && Math.abs(w.y - w.home.y) < 1; }
 
 function draw(t) {
   rescale();
@@ -312,7 +314,8 @@ function draw(t) {
   drawTouches(t); // 눌러 본 물건(room.js)
   const owners = new Map(list.filter((w) => w.desk !== null && w.desk !== undefined && !w.leaving).map((w) => [w.desk, w]));
   const host = here.find((w) => !w.guest);
-  for (const [k, o] of owners) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? '공용' : '동료');
+  for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? '공용' : '동료');
+  drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
   const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
   DESKS.forEach((d, i) => {
@@ -324,7 +327,7 @@ function draw(t) {
   for (const w of list) items.push({ y: w.y, f: () => { drawVisitor(w, t, seated(w)); if (w.guest && !w.moving) { if (!w.roam) drawCup(w.x + 4, w.y - 11); } } });
   items.push(...catItems(t));
   items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
-  drawGuestTags(list.filter((w) => (w.guest || w.play) && !w.moving).map((w) => ({ x: w.x, y: w.y, text: w.motto ? `${w.who}: ${shortText(w.motto, setup.mottoShowChars)}` : w.who, color: w.who === me ? C.hand : C.paper })), list.filter((w) => !w.guest));
+  drawGuestTags(list.filter((w) => (w.guest || w.play) && !deskGuest(w) && !w.moving).map((w) => ({ x: w.x, y: w.y, text: w.motto ? `${w.who}: ${shortText(w.motto, setup.mottoShowChars)}` : w.who, color: w.who === me ? C.hand : C.paper })), list.filter((w) => !w.guest || deskGuest(w)));
   for (const w of list) { if (w.away && !w.play && !w.bubble) awaySign(w); drawBubble(w, t); }
   drawStickies(t);
   drawFun(t, staff.values());

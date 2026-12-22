@@ -37,8 +37,8 @@ function myRep() {
 
 function talkOn(w, text) {
   const until = now() + cfg.share.talkSeconds * 1000;
-  w.talkUntil = until;
-  if (w === player) {} // 게임하던 자리에서 말한다
+  if (!(w.guest && w.desk !== null)) w.talkUntil = until; // 책상에 앉은 손님은 앉은 채 말한다
+  if (w === player || !w.talkUntil) {} // 게임하던 자리에서 말한다
   else if (w.peer) goTo(w, spotPos(w, 'coffee'));
   else { w.spot = 'coffee'; w.coffeeUntil = until; goTo(w, spotPos(w, 'coffee')); }
   say(w, text, true);
@@ -201,7 +201,11 @@ function peerActs(p) {
     if (hid) list.delete(p.title); else list.add(p.title);
     window.office.shareSave({ hidden: [...list] });
   });
-  return hid ? [hide] : [note, ...(typeof prankActs === 'function' ? prankActs(p) : []), hide];
+  const up = el('button', 'mini', '책상 비우기');
+  up.title = '손님이 소파로 옮겨 앉아요';
+  up.addEventListener('click', () => guestUp(p));
+  const desk = atDesk(p) ? [up] : [];
+  return hid ? [...desk, hide] : [...desk, note, ...(typeof prankActs === 'function' ? prankActs(p) : []), hide];
 }
 
 function talkShow(on) {

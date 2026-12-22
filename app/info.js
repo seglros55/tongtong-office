@@ -40,7 +40,7 @@ function nowLine(p) {
 function since(ms, text) { return ms < 60000 ? '방금 왔어요' : `${minutes(ms)}${text}`; }
 function peerNote(p, t) {
   const hireN = (p.staff || []).reduce((k, s) => k + s.hires, 0);
-  return [p.guest ? '👀 구경 중이에요' : nowLine(p), since(t - p.joinedAt, '째 함께 있어요'),
+  return [p.guest ? (p.desk === null ? '👀 구경 중이에요' : '🪑 책상을 빌려 쓰고 있어요') : nowLine(p), since(t - p.joinedAt, '째 함께 있어요'),
     !p.guest && hireN && `새 직원 ${hireN}명과 함께예요`,
     p.motto && !(shareState.hidden || []).includes(p.title) && `「${p.motto}」`];
 }
@@ -105,7 +105,7 @@ function praiseBtn(p) {
 function showActs(p) {
   const acts = document.getElementById('infoActs');
   const gap = typeof prankGapLeft === 'function' && prankGapLeft(p.title) > 0; // 장난 단추가 흐려지고 다시 켜질 때 다시 만든다
-  const key = p.peer ? `${p.sid}|${(shareState.hidden || []).includes(p.title)}|${gap}|${p.noPrank}|${p.away}` : `mine|${p.sid}|${lookOf(p)}`;
+  const key = p.peer ? `${p.sid}|${(shareState.hidden || []).includes(p.title)}|${gap}|${p.noPrank}|${p.away}|${p.desk}` : `mine|${p.sid}|${lookOf(p)}`;
   if (acts.dataset.key === key) return;
   acts.dataset.key = key;
   acts.replaceChildren(...(p.peer && typeof peerActs === 'function' ? peerActs(p) : p.peer ? [] : [lookBtns(p), praiseBtn(p)]));
