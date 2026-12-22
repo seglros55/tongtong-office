@@ -1,16 +1,55 @@
 // 손님끼리 놀기 그림: 날아가는 눈, 머리에 쌓인 눈, 눈사람이 된 사람, 가위바위보 손. 앱과 손님 화면이 같이 쓴다.
 'use strict';
 
-// ---- 손님 칭호: 얻는 법은 여기, 세고 고르는 것은 손님 화면(guestplay.js). have(c, b): 지금까지 한 수(c 센 것, b 물고기 수첩) ----
+// ---- 칭호: 손님도 방장도 얻는다. for가 있으면 그쪽만. have(c, b): 지금까지 한 수(c 센 것, b 물고기 수첩) ----
 const HONORS = {
   fish: { name: '낚시왕', how: '어항 낚시 수첩을 모두 채우기', need: 13, have: (_c, b) => Object.keys(b).length },
   angler: { name: '초보 낚시꾼', how: '물고기 다섯 가지 낚기', need: 5, have: (_c, b) => Object.keys(b).length },
   gold: { name: '황금손', how: '황금잉어 낚기', need: 1, have: (_c, b) => (b.gold ? 1 : 0) },
   butler: { name: '동물 집사', how: '동물 친구 서른 번 돌보기', need: 30, have: (c) => c.care },
-  rps: { name: '가위바위보왕', how: '가위바위보 다섯 번 이기기', need: 5, have: (c) => c.rps },
+  rps: { for: 'guest', name: '가위바위보왕', how: '가위바위보 다섯 번 이기기', need: 5, have: (c) => c.rps },
   talk: { name: '수다왕', how: '채팅 쉰 번 쓰기', need: 50, have: (c) => c.talk },
-  regular: { name: '단골손님', how: '서로 다른 날 다섯 번 놀러 오기', need: 5, have: (c) => c.days },
+  regular: { for: 'guest', name: '단골손님', how: '서로 다른 날 다섯 번 놀러 오기', need: 5, have: (c) => c.days },
+  daily: { for: 'host', name: '개근왕', how: '서로 다른 날 다섯 번 사무실 열기', need: 5, have: (c) => c.days },
+  crowd: { for: 'host', name: '인기 방장', how: '이름이 다른 손님 다섯 명 맞이하기', need: 5, have: (c) => c.met.length },
 };
+// 이 컴퓨터(손님은 이 브라우저)에서 센다. 다 모으면 얻고, 얻은 것 가운데 하나를 이름 앞에 단다.
+// 알리는 일(sendHonor, honorNews)은 손님 화면은 guestplay.js, 방장 창은 settings.js가 한다
+const honorSide = window.office ? 'host' : 'guest';
+const honorCount = { care: 0, rps: 0, talk: 0, days: 0, day: '', met: [] };
+let honorGot = [], honorOn = '';
+function myHonors() { return Object.keys(HONORS).filter((id) => !HONORS[id].for || HONORS[id].for === honorSide); }
+try {
+  const k = JSON.parse(localStorage.getItem('honors')) || {}, c = k.count || {};
+  for (const n of ['care', 'rps', 'talk', 'days']) honorCount[n] = Math.max(0, Math.floor(Number(c[n]) || 0));
+  honorCount.day = String(c.day || '');
+  honorCount.met = (Array.isArray(c.met) ? c.met : []).map(String).slice(0, 5);
+  honorGot = (Array.isArray(k.got) ? k.got : []).filter((id) => myHonors().includes(id));
+  if (honorGot.includes(k.on)) honorOn = k.on;
+} catch {}
+function saveHonors() { try { localStorage.setItem('honors', JSON.stringify({ count: honorCount, got: honorGot, on: honorOn })); } catch {} fillHonors(); }
+function honorAdd(what) { honorCount[what]++; saveHonors(); }
+function honorDay() { const day = new Date().toDateString(); if (honorCount.day !== day) { honorCount.day = day; honorAdd('days'); } }
+function wearHonor(id) { honorOn = id; saveHonors(); sendHonor(id); }
+function checkHonors() {
+  const fresh = myHonors().filter((id) => !honorGot.includes(id) && HONORS[id].have(honorCount, fishBook) >= HONORS[id].need);
+  if (!fresh.length) return;
+  honorGot.push(...fresh);
+  wearHonor(fresh[0]); // 새로 얻은 것을 바로 단다. 한꺼번에 얻으면 위에 적힌 것부터
+  honorNews(`칭호 ${fresh.map((id, i) => (i < fresh.length - 1 ? `「${HONORS[id].name}」` : honorGet(HONORS[id].name))).join(', ')} 얻었어요`);
+}
+function fillHonors() {
+  const list = document.getElementById('honorList'), how = document.getElementById('honorHow');
+  const pick = (id, text) => { const b = mk('button', `play${honorOn === id ? ' on' : ''}`, text); b.type = 'button'; b.setAttribute('aria-pressed', honorOn === id); return b; };
+  const none = pick('', '안 달기');
+  none.addEventListener('click', () => { how.textContent = ''; wearHonor(''); });
+  list.replaceChildren(none, ...myHonors().map((id) => {
+    const h = HONORS[id], got = honorGot.includes(id), b = pick(id, got ? `🏅 ${h.name}` : `🔒 ${h.name} ${Math.min(h.need, h.have(honorCount, fishBook))}/${h.need}`);
+    b.classList.toggle('locked', !got);
+    b.addEventListener('click', () => { how.textContent = `${h.name}: ${h.how}`; if (got) wearHonor(id); });
+    return b;
+  }));
+}
 function honorOf(w) { return w && Object.hasOwn(HONORS, w.honor || '') ? HONORS[w.honor].name : ''; }
 function honorGet(name) { return `「${name}」${josa(name, '을', '를').slice(name.length)}`; } // 「동물 집사」를
 // 이름 앞에 칭호. max보다 길면 이름만(책상 명찰은 좁다)

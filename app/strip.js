@@ -266,7 +266,7 @@ window.addEventListener('click', (ev) => {
   if (!stripOn() || ev.target !== cv) return;
   ev.stopImmediatePropagation();
   const hit = stripHit(ev.clientX, ev.clientY);
-  if (stripCats.includes(hit)) { hit.petUntil = now() + PET_MS; closeInfo(); }
+  if (stripCats.includes(hit)) { hit.petUntil = now() + PET_MS; honorCare(); closeInfo(); }
   else if (hit === 'bowl') serveMine('bowl', stripDecor().bowl, 0, true);
   else if (hit === 'churu') serveMine('churu', stripDecor().churu - 12, 0, true);
   else if (hit) { stripInfoUntil = now() + 6000; openInfo(hit); } else closeInfo();

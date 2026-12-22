@@ -190,6 +190,7 @@ function serveCats(kind, x, y, strip) {
 const SERVED = { order: '다 떨어져서 주문했어요. 곧 택배가 와요', wait: '택배가 오고 있어요' };
 function serveMine(kind, x, y, strip) {
   const r = serveCats(kind, x, y, strip);
+  if (!SERVED[r]) honorCare();
   if (SERVED[r]) toastNote(SERVED[r]);
   if (r === 'order') pushTicker(petWord(cats), '밥이 다 떨어져서 택배를 주문했어요', C.hand, true);
 }
@@ -292,12 +293,14 @@ cv.addEventListener('click', (ev) => {
   ev.stopImmediatePropagation();
   closeInfo();
   c.petUntil = Date.now() + PET_MS;
+  honorCare();
 }, true);
 cv.addEventListener('mouseleave', () => { for (const c of cats) c.hover = false; });
 // 바닥이나 고양이를 두 번 누르면 간식
 cv.addEventListener('dblclick', (ev) => {
   if (dishAt(ev)) return;
   const c = catUnder(ev);
+  if (c || (snackFloor(ev.offsetX / S, ev.offsetY / S) && !personAt(ev.offsetX, ev.offsetY))) honorCare();
   if (c) return giveMeal(c, 'snack', c.x + (c.x > LW - 30 ? -14 : 14), c.y);
   const x = ev.offsetX / S, y = ev.offsetY / S;
   if (snackFloor(x, y) && !personAt(ev.offsetX, ev.offsetY)) feedCats('snack', x, y);

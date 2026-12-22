@@ -38,7 +38,7 @@ let gameOpen = false;
 function seatPlayer() {
   const want = gameOpen || !arcadePanel.hidden, here = player && !player.leaving;
   if (want && !here) {
-    player = player || Object.assign(makeWalker(`me-${myName()}`, PLACES.door.x, PLACES.door.y), { sid: 'player', guest: true, title: '나', desk: null });
+    player = player || Object.assign(makeWalker(`me-${myName()}`, PLACES.door.x, PLACES.door.y), { sid: 'player', guest: true, title: '나', desk: null, honor: honorOn });
     player.leaving = false;
     player.path = walkRoute(player, guestSeat(0));
   }

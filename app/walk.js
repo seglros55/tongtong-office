@@ -64,6 +64,8 @@ function guestSeat(i) {
 
 // 손님이 맡은 책상(이름 → 책상). 손님이나 방장이 비울 때까지 그대로다. 방장 창(visit.js)이 정하고 손님 화면은 받아 쓴다
 const lent = new Map();
+const MAT_NAME = '손님'; // 손님 책상 팻말의 기본 글자. 방장이 환경설정에서 바꾼다(settings.js)
+let guestSign = MAT_NAME;
 // 책상은 맡았는데 지금 앉아 있지 않은 손님들. sitters: 앉아 있는 이름들
 function lentEmpty(sitters) {
   return [...lent].filter(([who]) => !sitters.has(who)).map(([who, desk]) => ({ sid: `lent:${who}`, peer: true, guest: true, lent: true, who, title: who, proj: who, desk, x: DESKS[desk].x + 28, y: DESKS[desk].y + 6, path: [], idle: true, spot: 'desk', shirt: SHIRTS[hash(`peer-${who}`) % SHIRTS.length] }));
@@ -76,9 +78,9 @@ function drawGuestMats(desks) {
   for (const k of desks) {
     const x = DESKS[k].x + 1, below = k + DESK_COLS, y = k < DESK_COLS ? 92 : 134;
     if (k >= DESK_COLS && desks.includes(k - DESK_COLS)) continue; // 윗줄에서 같이 그렸다
-    if (desks.includes(below)) drawMat(x, y, x + 54, 170, C.paper, '손님');
+    if (desks.includes(below)) drawMat(x, y, x + 54, 170, C.paper, guestSign);
     else if (below < DESKS.length && deskShown(below)) { ctx.save(); ctx.globalAlpha = 0.28; rect(x, y, 54, 36, C.paper); ctx.restore(); } // 팻말이 아랫사람 얼굴에 가린다
-    else drawMat(x, y, x + 54, y + 36, C.paper, '손님');
+    else drawMat(x, y, x + 54, y + 36, C.paper, guestSign);
   }
 }
 

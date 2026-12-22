@@ -1,4 +1,4 @@
-// 환경설정(방장 창): 같이 사는 친구 셋을 고양이와 강아지 가운데서 고르고 이름을 짓는다. 고르면 바로 바뀌고 손님 화면에도 간다(visit.js).
+// 환경설정(방장 창): 손님 책상 팻말, 방장 칭호, 그리고 같이 사는 친구 셋을 고양이와 강아지 가운데서 고르고 이름을 짓는다. 고르면 바로 바뀌고 손님 화면에도 간다(visit.js).
 // 어떤 친구가 있는지는 catart.js의 CAT_FUR, 바꾸고 저장하는 것은 cat.js의 setPet과 renamePet이 맡는다.
 'use strict';
 
@@ -46,13 +46,37 @@ function fillPets() {
   };
   petPick.replaceChildren(...part('고양이', false), ...part('강아지', true));
 }
+
+// 손님 책상 앞 팻말 글자. 비우면 「손님」
+const signInput = document.getElementById('signText');
+signInput.placeholder = MAT_NAME;
+signInput.addEventListener('focus', () => setTimeout(() => signInput.select())); // 누르면 통째로 골라져서 바로 새로 쓴다
+signInput.addEventListener('change', () => {
+  guestSign = cleanText(signInput.value, 8) || MAT_NAME;
+  signInput.value = guestSign;
+  localStorage.setItem('guestSign', guestSign);
+  sendLent(); // 손님 화면에도(visit.js)
+});
+signInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) signInput.blur(); });
+
+// 방장 칭호(fun.js). 손님 화면의 내 이름표와 이 창의 「나」 앞에 붙는다
+function sendHonor(id) {
+  for (const w of [peers.get('me'), player]) if (w) w.honor = id;
+  if (cfg && sharing()) window.office.shareMine(myState());
+}
+function honorNews(text) { toastNote(`${text}!`); pushTicker(myName(), text, C.hand, true); }
+let caredAt = 0;
+function honorCare() { const t = Date.now(); if (t - caredAt >= 1500) { caredAt = t; honorAdd('care'); } } // 연달아 누른 것은 한 번
+function honorMet(who) { if (honorCount.met.length < 5 && !honorCount.met.includes(who)) { honorCount.met.push(who); saveHonors(); } }
+setInterval(() => { if (cfg) { honorDay(); checkHonors(); } }, 1000);
+
 function toggleSettings(open) {
   if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
   if (open === !setPanel.hidden) return;
   if (!open && setPanel.contains(document.activeElement)) document.activeElement.blur(); // 쓰던 이름도 저장된다
   setPanel.hidden = !open;
   setBtn.classList.toggle('on', open);
-  if (open) fillPets();
+  if (open) { fillPets(); fillHonors(); signInput.value = guestSign; }
 }
 setBtn.addEventListener('click', () => toggleSettings(setPanel.hidden));
 document.getElementById('setClose').addEventListener('click', () => toggleSettings(false));

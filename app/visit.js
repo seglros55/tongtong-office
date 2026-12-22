@@ -5,8 +5,9 @@
 const SIT_ORDER = [5, 2, 4, 1, 0]; // 손님 화면에서 방장이 쓰는 3번은 뺀다
 const LEND_MAX = 3; // 나머지 셋은 직원 몫으로 남긴다
 try { for (const [who, k] of JSON.parse(localStorage.getItem('guestDesks')) || []) if (typeof who === 'string' && SIT_ORDER.includes(k) && lent.size < LEND_MAX && ![...lent.values()].includes(k)) lent.set(who, k); } catch {}
-function sendLent() { window.office.shareDesk({ list: [...lent] }); }
+function sendLent() { window.office.shareDesk({ list: [...lent], sign: guestSign }); }
 function saveLent() { localStorage.setItem('guestDesks', JSON.stringify([...lent])); sendLent(); }
+guestSign = cleanText(localStorage.getItem('guestSign') || '', 8) || MAT_NAME;
 sendLent();
 function lentAway() { return lentEmpty(new Set([...peers.values()].filter(atDesk).map((p) => p.title))); }
 function atDesk(p) { return Boolean(p.guest && p.desk !== null); }

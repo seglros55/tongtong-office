@@ -53,6 +53,7 @@ function onPeer(m) {
     peers.set(key, p);
     peerSeat(p);
     window.office.shareDesk({ who: m.who, ask: true }); // 창을 새로 띄웠으면 앉아 있던 자리를 되찾는다
+    if (m.sessions === 0) honorMet(m.who);
     if (typeof hearPeer === 'function') hearPeer(p);
     pushTicker(m.who, '동료가 들어왔어요', p.shirt);
   }
@@ -157,7 +158,7 @@ function myState() {
   const sp = (k) => r.spots[k] || 0;
   const day = { shelf: sp('shelf'), term: sp('term'), desk: sp('desk'), other: Math.max(0, r.total - sp('shelf') - sp('term') - sp('desk')) };
   return { sessions: mine.length, staff, plan: mine.filter((p) => p.planning).length, day, waits: r.hands,
-    spot, hand: mine.some((p) => p.hand), idle: !busy || busy.idle, away: Boolean(shareState.away), game: gameOpen };
+    spot, hand: mine.some((p) => p.hand), idle: !busy || busy.idle, away: Boolean(shareState.away), game: gameOpen, honor: honorOn };
 }
 (function beat() {
   if (cfg && sharing()) window.office.shareMine(myState());

@@ -11,6 +11,7 @@ const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
 
 let api;
 const places = new Map(); // 이름 → 걸어간 곳
+let sign = ''; // 손님 책상 팻말 글자
 let owned = []; // 손님이 맡은 책상 [이름, 책상]. 방장 창이 알려 준다
 const lastAt = new Map(); // `이름|무엇` → 마지막 때
 let lastCat = null;
@@ -59,7 +60,8 @@ function desk(m) {
   if (!m || typeof m !== 'object') return;
   if (Array.isArray(m.list)) {
     owned = m.list.filter((o) => Array.isArray(o) && versus.seatOf(o[1])).slice(0, 6).map(([who, k]) => [api.clean(who), k]);
-    return api.broadcast({ type: 'desks', list: owned });
+    sign = [...api.clean(m.sign)].slice(0, 8).join('');
+    return api.broadcast({ type: 'desks', list: owned, sign });
   }
   const who = String(m.who || '');
   if (!api.has(who)) return;
@@ -76,7 +78,7 @@ function desk(m) {
 }
 function back(who) { const o = owned.find(([n]) => n === who); if (o) desk({ who, desk: o[1] }); } // 다시 온 손님은 맡아 둔 책상으로
 function welcome(who, seat) {
-  api.to(who, { type: 'desks', list: owned });
+  api.to(who, { type: 'desks', list: owned, sign });
   versus.join(who, seat);
   for (const at of places.values()) api.to(who, at);
   if (lastCat) api.to(who, lastCat);

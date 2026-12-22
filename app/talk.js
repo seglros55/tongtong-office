@@ -28,7 +28,7 @@ function myRep() {
   let me = peers.get('me');
   if (!me || me.leaving) {
     me = Object.assign(makeWalker(`me-${myName()}`, PLACES.door.x, PLACES.door.y), {
-      sid: 'me', peer: true, me: true, title: '나', desk: null, spot: 'coffee', heard: Infinity, joinedAt: now(), sessions: 0,
+      sid: 'me', peer: true, me: true, title: '나', desk: null, spot: 'coffee', heard: Infinity, joinedAt: now(), sessions: 0, honor: honorOn,
     });
     peers.set('me', me);
   }
@@ -133,6 +133,7 @@ function sendTalk() {
   if (!text || Date.now() - lastSaid < cfg.share.talkGapSeconds * 1000) return;
   lastSaid = Date.now();
   window.office.shareSay({ type: 'talk', text });
+  honorAdd('talk');
   const w = player && !player.leaving ? player : myRep();
   talkOn(w, text);
   pushTicker(myName(), '탕비실에서 한마디', w.shirt, true);
