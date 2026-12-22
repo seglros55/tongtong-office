@@ -176,11 +176,11 @@ function hostSaid(who, m) {
   if (msg.type === 'talk') addChat(msg);
 }
 
-// ---- 채팅 기록: 탕비실 한마디를 방장 컴퓨터 chatFile에 chatKeepDays(3일) 동안만 둔다 ----
+// ---- 채팅 기록: 탕비실 한마디를 방장 컴퓨터 chatFile에 최근 chatMax줄까지 둔다. chatKeepDays가 0이면 날짜로는 지우지 않는다 ----
 function chatPath() { return cfg.chatFile.replace(/^~/, os.homedir()); }
 function freshChat(list) {
-  const from = Date.now() - cfg.chatKeepDays * 86400000;
-  return list.filter((c) => c.at > from).slice(-cfg.chatMax);
+  const from = cfg.chatKeepDays > 0 ? Date.now() - cfg.chatKeepDays * 86400000 : 0;
+  return list.filter((c) => c.at >= from).slice(-cfg.chatMax);
 }
 function loadChat() {
   if (demo) return;

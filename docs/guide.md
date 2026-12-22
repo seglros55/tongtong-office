@@ -425,7 +425,7 @@ npm start
 - 위쪽 띠의 「채팅」 단추나 커피 머신 앞 바닥을 누르면 아래쪽에 채팅 기록과 한 줄 입력칸이 떠요. Enter로 보내고 Esc로 닫아요.
 - 보내면 내 직원 중 쉬는 직원이 커피 머신 앞으로 걸어가 말풍선을 띄워요. 쉬는 직원이 없으면 「나」가 문으로 들어와요. 동료 화면에서도 내 동료 직원이 탕비실로 와서 같은 말을 해요.
 - 말풍선은 `talkSeconds`(60초) 뒤 사라져요. 앞 `talkShowChars`(40자)만 보이고 전체는 채팅 기록에 있어요. 한 줄은 `talkMaxChars`(100자)까지, 1초에 한 번 보낼 수 있어요.
-- 채팅 기록: 한마디는 방장 컴퓨터 `chatFile`(저장소 밖)에 이름, 글, 시각만 `chatKeepDays`(3일) 동안 남고, 지나면 파일에서도 지워져요(`chatMax`(500줄)가 넘어도 오래된 것부터). 브라우저 손님은 들어오면 최근 100줄을 봐요. 링크로 들어온 사람은 누구나 지난 채팅을 볼 수 있다고 손님 화면에 적혀 있어요. 중계 서버에는 남지 않아요.
+- 채팅 기록: 한마디는 방장 컴퓨터 `chatFile`(저장소 밖)에 이름, 글, 시각만 남아요. 방장이 지우기 전까지 남고, `chatMax`(2000줄)가 넘으면 오래된 것부터 지워져요. 며칠만 두고 싶으면 `chatKeepDays`에 날 수를 적으세요. 브라우저 손님은 들어오면 최근 100줄을 봐요. 링크로 들어온 사람은 누구나 지난 채팅을 볼 수 있다고 손님 화면에 적혀 있어요. 중계 서버에는 남지 않아요.
 - 방장은 채팅 기록에서 한 줄(×)이나 전부(「모두 지우기」)를 지울 수 있고, 손님 화면에서도 바로 사라져요.
 - 입력칸 옆 👋 ☕ 😂 🔥은 글 없이 동작만 보내요(손 흔들기, 커피잔 들기, 통통 튀기, 머리 위 불꽃).
 - 오늘의 한마디: 공유 판에서 `mottoMaxChars`(100자)까지 쓸 수 있어요. 동료 화면의 내 명찰 아래에는 앞 `mottoShowChars`(12자)만 보이고 끝에 「…」가 붙고, 전체는 쪽지 카드에 보여요. 자정이 지나면 지워져요.
@@ -499,7 +499,7 @@ npm start
 | `share.heartbeatSeconds`, `share.goneSeconds` | 상태를 보내는 간격(초), 소식이 없으면 나가기까지(초) |
 | `share.allowLocal`, `share.peerColor` | 한 컴퓨터에서 창 두 개로 시험할 때만 true(127.0.0.1 허용, 기본 false), 동료 섬 색 |
 | `share.talkSeconds`, `share.talkMaxChars`, `share.talkGapSeconds` | 탕비실 말풍선이 떠 있는 시간(초), 한 줄 최대 글자 수, 연달아 보내기 간격(초) |
-| `share.talkShowChars`, `share.chatFile`, `share.chatKeepDays`, `share.chatMax` | 말풍선에 보이는 앞부분 글자 수, 채팅 기록 파일 위치, 남겨 두는 날 수(3), 최대 줄 수 |
+| `share.talkShowChars`, `share.chatFile`, `share.chatKeepDays`, `share.chatMax` | 말풍선에 보이는 앞부분 글자 수, 채팅 기록 파일 위치, 남겨 두는 날 수(0이면 날짜로는 안 지움), 최대 줄 수(2000) |
 | `share.mottoMaxChars`, `share.mottoShowChars`, `share.noteMaxChars`, `share.noteKeepHours` | 오늘의 한마디 최대 글자 수(100), 명찰 아래에 보이는 앞부분 글자 수(12), 쪽지 최대 글자 수, 방장이 못 전한 쪽지를 들고 있는 시간 |
 | `keyStaleMinutes`, `keyRepoColors` | 커밋 없이 이만큼 지나면 열쇠와 인계 상자를 회색으로(분), 저장소별 열쇠 색(비우면 이름으로 정해짐) |
 | `autoLaunch`, `autoLaunchPauseMinutes`, `launchFile` | 세션이 시작되면 창을 자동으로 띄울지, ×로 닫은 뒤 쉬는 시간(분), 끈 상태와 닫은 때를 적는 파일 |

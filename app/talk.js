@@ -1,5 +1,5 @@
 // 탕비실 담소: 공유 중일 때 사람끼리 가볍게 한마디, 이모지, 오늘의 한마디, 쪽지.
-// 사람이 직접 친 글만 오간다. 한마디는 채팅 기록으로 방장 컴퓨터에 chatKeepDays(3일) 남고, 쪽지는 저장하지 않는다(읽으면 사라짐).
+// 사람이 직접 친 글만 오간다. 한마디는 채팅 기록으로 방장 컴퓨터에 남고, 쪽지는 저장하지 않는다(읽으면 사라짐).
 'use strict';
 
 const talkBtn = document.getElementById('talkBtn');
@@ -93,7 +93,7 @@ async function fillChat() {
   const hid = hiddenSet();
   const list = (await window.office.chat()).filter((c) => !hid.has(c.who));
   const top = el('div', 'top');
-  top.append(el('b', '', '채팅'), el('small', '', `${cfg.share.chatKeepDays}일 동안 남아요`));
+  top.append(el('b', '', '채팅'), el('small', '', cfg.share.chatKeepDays > 0 ? `${cfg.share.chatKeepDays}일 동안 남아요` : '지우기 전까지 남아요'));
   if (list.length) {
     const all = el('button', '', '모두 지우기');
     all.addEventListener('click', () => {

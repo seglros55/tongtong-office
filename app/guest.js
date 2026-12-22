@@ -400,10 +400,10 @@ function sendTalk() {
 $('talkBtn').addEventListener('click', sendTalk);
 talkInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) sendTalk(); });
 
-// ---- 채팅 기록: 방장 컴퓨터에 며칠 남은 것을 들어올 때 받고, 새 줄은 하나씩 받는다 ----
+// ---- 채팅 기록: 방장 컴퓨터에 남은 것을 들어올 때 받고, 새 줄은 하나씩 받는다 ----
 let chat = [];
 function onChat(m) {
-  if (m.type === 'chatlog') { chat = Array.isArray(m.list) ? m.list : []; $('chatNote').textContent = `채팅은 방장 컴퓨터에 ${m.days}일 동안 남고, 들어온 사람은 모두 볼 수 있어요.`; }
+  if (m.type === 'chatlog') { chat = Array.isArray(m.list) ? m.list : []; $('chatNote').textContent = `채팅은 방장 컴퓨터에 ${m.days > 0 ? `${m.days}일 동안 ` : ''}남고, 들어온 사람은 모두 볼 수 있어요.`; }
   else if (m.type === 'chat') { chat = [...chat, m].slice(-300); if ($('chatSheet').hidden && m.who !== me && !pop) { unread++; showBar(); } }
   else chat = m.at ? chat.filter((c) => c.at !== m.at) : [];
   const box = $('chatLog'), stay = m.type !== 'chatlog' && box.scrollHeight - box.scrollTop - box.clientHeight > 40; // 위로 올려 읽는 중이면 그대로
