@@ -47,17 +47,23 @@ function fillPets() {
   petPick.replaceChildren(...part('고양이', false), ...part('강아지', true));
 }
 
-// 손님 책상 앞 팻말 글자. 비우면 「손님」
-const signInput = document.getElementById('signText');
-signInput.placeholder = MAT_NAME;
-signInput.addEventListener('focus', () => setTimeout(() => signInput.select())); // 누르면 통째로 골라져서 바로 새로 쓴다
-signInput.addEventListener('change', () => {
-  guestSign = cleanText(signInput.value, 8) || MAT_NAME;
-  signInput.value = guestSign;
-  localStorage.setItem('guestSign', guestSign);
-  sendLent(); // 손님 화면에도(visit.js)
-});
-signInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) signInput.blur(); });
+// 책상 앞 팻말 글자(내 책상, 손님 책상). 쓰는 대로 바로 바뀌고 저장된다. 비우면 처음 글자
+const SIGNS = [
+  { box: document.getElementById('mineText'), key: 'hostSign', first: HOST_MAT, get: () => hostSign, set: (v) => { hostSign = v; } },
+  { box: document.getElementById('signText'), key: 'guestSign', first: MAT_NAME, get: () => guestSign, set: (v) => { guestSign = v; } },
+];
+let signWait = 0;
+for (const s of SIGNS) {
+  s.box.placeholder = s.first;
+  s.box.addEventListener('focus', () => setTimeout(() => s.box.select())); // 누르면 통째로 골라져서 바로 새로 쓴다
+  s.box.addEventListener('input', () => {
+    s.set(cleanText(s.box.value, 8) || s.first);
+    localStorage.setItem(s.key, s.get());
+    clearTimeout(signWait); signWait = setTimeout(sendLent, 300); // 손님 화면에도(visit.js)
+  });
+  s.box.addEventListener('blur', () => { s.box.value = s.get(); });
+  s.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) s.box.blur(); });
+}
 
 // 방장 칭호(fun.js). 손님 화면의 내 이름표와 이 창의 「나」 앞에 붙는다
 function sendHonor(id) {
@@ -76,7 +82,7 @@ function toggleSettings(open) {
   if (!open && setPanel.contains(document.activeElement)) document.activeElement.blur(); // 쓰던 이름도 저장된다
   setPanel.hidden = !open;
   setBtn.classList.toggle('on', open);
-  if (open) { fillPets(); fillHonors(); signInput.value = guestSign; }
+  if (open) { fillPets(); fillHonors(); for (const s of SIGNS) s.box.value = s.get(); }
 }
 setBtn.addEventListener('click', () => toggleSettings(setPanel.hidden));
 document.getElementById('setClose').addEventListener('click', () => toggleSettings(false));

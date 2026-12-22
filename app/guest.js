@@ -316,7 +316,7 @@ function draw(t) {
   const owners = new Map(list.filter((w) => w.desk !== null && w.desk !== undefined && !w.leaving).map((w) => [w.desk, w]));
   for (const o of lentEmpty(new Set(list.filter((w) => deskGuest(w) && !w.leaving).map((w) => w.who)))) if (!owners.has(o.desk)) owners.set(o.desk, o); // 주인이 자리를 비운 책상
   const host = here.find((w) => !w.guest);
-  for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? '공용' : '동료');
+  for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? hostSign : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
   const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];

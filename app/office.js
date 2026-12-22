@@ -651,7 +651,7 @@ function drawZones() {
     // 한 줄만 보이면 깔개도 그 줄까지만
     const row = (r) => ISLANDS.slice(i, j + 1).some((ks) => deskShown(ks[r]));
     const y0 = row(0) ? 92 : 134, y1 = row(1) ? 170 : 128;
-    drawMat(x0, y0, x1, y1, color, owner); // room.js
+    drawMat(x0, y0, x1, y1, color, owner === '공용' ? hostSign : owner); // room.js
     i = j;
   }
 }

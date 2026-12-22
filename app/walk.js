@@ -66,6 +66,8 @@ function guestSeat(i) {
 const lent = new Map();
 const MAT_NAME = '손님'; // 손님 책상 팻말의 기본 글자. 방장이 환경설정에서 바꾼다(settings.js)
 let guestSign = MAT_NAME;
+const HOST_MAT = '공용'; // 방장 책상 팻말의 기본 글자(부서 이름이 없는 직원 자리)
+let hostSign = HOST_MAT;
 // 책상은 맡았는데 지금 앉아 있지 않은 손님들. sitters: 앉아 있는 이름들
 function lentEmpty(sitters) {
   return [...lent].filter(([who]) => !sitters.has(who)).map(([who, desk]) => ({ sid: `lent:${who}`, peer: true, guest: true, lent: true, who, title: who, proj: who, desk, x: DESKS[desk].x + 28, y: DESKS[desk].y + 6, path: [], idle: true, spot: 'desk', shirt: SHIRTS[hash(`peer-${who}`) % SHIRTS.length] }));
