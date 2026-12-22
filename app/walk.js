@@ -12,7 +12,7 @@ const ACTS = {
   sofa: { text: '' }, // 제자리(소파)로 돌아가기
 };
 
-function aisle(x) { return AISLES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); }
+function aisle(x) { return x > 232 && x < 297 ? x : /* 오른쪽 빈 바닥은 곧장 */ AISLES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); }
 function walkBand(y) { return y <= 95 ? 0 : y >= 171 ? 2 : y >= 129 && y <= 137 ? 1 : -1; }
 
 // 누른 곳에서 가장 가까운, 설 수 있는 바닥
@@ -52,8 +52,15 @@ function walkRoute(from, to) {
   return out;
 }
 
-// 손님 제자리: 소파 셋, 그다음은 탕비실 바닥에 나란히
-function guestSeat(i) { return i < 3 ? { x: SOFA.x + 7 + Math.max(0, i) * 9, y: SOFA.y + 9 } : { x: 116 + ((i - 3) % 5) * 9, y: 80 + Math.floor((i - 3) / 5) * 8 }; }
+// 손님 제자리: 소파 셋, 그다음은 커피 머신 앞, 오른쪽 빈 바닥, 책상 사이 통로. 얼굴과 이름표가 안 겹치게 띄운다
+const STAND = [[118, 80], [138, 80], [158, 86]];
+for (const y of [92, 123, 154]) for (const x of [244, 264, 284]) STAND.push([x, y]);
+STAND.push([81, 92], [81, 123], [159, 123], [81, 154], [159, 154], [101, 86]);
+function guestSeat(i) {
+  if (i < 3) return { x: SOFA.x + 7 + Math.max(0, i) * 9, y: SOFA.y + 9 };
+  const k = i - 3, [x, y] = STAND[k % STAND.length], again = Math.floor(k / STAND.length);
+  return { x: x + again * 5, y: y + again * 3 }; // 자리보다 많으면 조금 비켜서
+}
 
 // 손님 명찰(찻잔과 이름)을 한꺼번에: 겹치면 왼쪽 사람부터 한 줄씩 아래로 내린다
 // faces: 책상에 앉은 사람들. 이름표가 얼굴을 가리게 되면 손님 머리 위로 올린다

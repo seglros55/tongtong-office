@@ -6,8 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MAX_GUEST_MSG = 2048;
 const MAX_HOST_MSG = 256 * 1024;
-const MAX_GUESTS = 40; // 아직 이름을 안 넣은 사람까지
-const MAX_PER_ADDR = 6;
+const MAX_GUESTS = 60; // 아직 이름을 안 넣은 사람까지
+const MAX_PER_ADDR = 20; // 같은 인터넷(집, 학교)에서 한꺼번에 와도 들어오게
 const RATE = { n: 40, ms: 10000 }; // 손님 하나가 10초에 보낼 수 있는 수
 const HOST_CHECK_MS = 60000, HOST_SILENT_MS = 80000; // 앱은 20초마다 ping을 보낸다
 const PAGES = new Set(['/', '/room.js', '/petcare.js', '/fishing.js', '/arcade.js', '/books.js', '/library.js', '/walk.js', '/catart.js', '/fun.js', '/guestvs.js', '/guestplay.js', '/guest.js']);
