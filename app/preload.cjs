@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('office', {
   shareStatus: () => ipcRenderer.invoke('shareStatus'),
   shareSave: (s) => ipcRenderer.send('shareSave', s),
   renew: () => ipcRenderer.send('renew'),
+  onFresh: (cb) => ipcRenderer.on('fresh', () => cb()),
   shareOn: (want) => ipcRenderer.send('shareOn', want),
   shareInvite: () => ipcRenderer.invoke('shareInvite'),
   shareKick: (who) => ipcRenderer.send('shareKick', who),

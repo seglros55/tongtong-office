@@ -853,6 +853,9 @@ for (const g of document.querySelectorAll('.grip')) {
   if (cfg.autoLaunch && !init.demo) document.getElementById('close').title = `닫으면 ${cfg.autoLaunchPauseMinutes}분 동안 자동으로 안 떠요`;
   const renewBtn = document.getElementById('renewBtn');
   renewBtn.onclick = () => { renewBtn.classList.add('busy'); renewBtn.disabled = true; toastNote('새 버전을 받고 있어요'); window.office.renew(); };
+  const showFresh = () => { renewBtn.classList.add('fresh'); renewBtn.title = '새 버전이 있어요. 누르면 다시 켜요(공유는 잠깐 꺼졌다 켜져요)'; }; // 공유 중에는 스스로 다시 켜지 않는다(main.cjs)
+  window.office.onFresh(() => { showFresh(); toastNote('새 버전이 있어요. 편할 때 ↻를 눌러 주세요'); });
+  if (init.fresh) showFresh();
   localStorage.removeItem('desks'); // 예전 「책상」 단추가 기억하던 수
   setNames(await window.office.names()); // 직접 붙인 이름을 먼저 알아야 부서 자리가 맞다
   for (const e of init.events) apply(e, false);

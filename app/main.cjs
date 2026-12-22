@@ -237,11 +237,13 @@ function saveBounds() {
 // ───────── 새 버전 바로 반영 ─────────
 // 화면 파일이 바뀌면 화면만 새로 고치고, 메인 쪽 파일이나 설정이 바뀌면 앱을 껐다 켠다.
 // 화면은 켤 때 최근 기록을 다시 틀어 만들기 때문에 직원 상태가 그대로 돌아온다.
+// 공유 중에는 손님이 끊기지 않게 아무것도 하지 않고 ↻만 노랗게 바꾼다. 사람이 ↻를 누르면 한꺼번에 반영한다.
 const ROOT = path.join(__dirname, '..');
 const MAIN_FILES = new Set(['main.cjs', 'preload.cjs', 'titles.cjs', 'dex.cjs', 'share.cjs', 'web.cjs', 'relay.cjs', 'play.cjs', 'versus.cjs', 'books.cjs', 'config.json', 'shared.cjs']);
 const WATCHED = /\.(js|cjs|html|css|json)$/;
 let changed = new Set();
 let changeTimer = null;
+let fresh = false; // 공유 중이라 미뤄 둔 새 버전이 있는지
 
 function onChange(file) {
   if (!file || !WATCHED.test(file)) return;
@@ -268,6 +270,11 @@ ipcMain.on('renew', (ev) => {
 
 function applyChanges() {
   if (renewing) return; // ↻가 받는 중이면 다 받은 뒤 한 번만 켠다
+  if (share.status().on) {
+    if (!fresh && win && !win.isDestroyed()) win.webContents.send('fresh');
+    fresh = true;
+    return; // changed는 그대로 모아 둔다
+  }
   const files = [...changed];
   changed = new Set();
   console.log('changed:', files.join(', '));
@@ -275,6 +282,7 @@ function applyChanges() {
     restart();
   } else if (win && !win.isDestroyed()) {
     updated = 'reload';
+    fresh = false;
     win.webContents.reloadIgnoringCache();
   }
 }
@@ -295,7 +303,7 @@ ipcMain.handle('init', () => {
   autoNote = false;
   const keyFail = hideKeyFail;
   hideKeyFail = false; // 알림은 처음 한 번만
-  return { config, events, demo, approvals, updated: note, auto: wasAuto, hideKeyFail: keyFail, hidden: hiddenByKey, zoom: zoomNow() };
+  return { config, events, demo, approvals, updated: note, fresh, auto: wasAuto, hideKeyFail: keyFail, hidden: hiddenByKey, zoom: zoomNow() };
 });
 ipcMain.handle('poll', () => (demo ? [] : dex.record(readNew(), whoOf)));
 // 도감: 데모에서는 읽지도 쓰지도 않는다(가짜 기록이 섞이지 않게).
