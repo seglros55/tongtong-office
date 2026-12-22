@@ -74,6 +74,7 @@ function deptOf(p) {
 function occupied() {
   const used = new Set([...people.values()].map((p) => p.desk).filter((k) => k !== null));
   if (typeof peerDesks === 'function') for (const k of peerDesks()) used.add(k); // 동료 자리(share.js)
+  if (typeof lent !== 'undefined') for (const k of lent.values()) used.add(k); // 손님이 맡은 책상(walk.js)
   return used;
 }
 function onPeerIsland(i) { return typeof peerIsland === 'function' && peerIsland() === i; }
@@ -82,14 +83,13 @@ function islandFree(i, used) { return !onPeerIsland(i) && islandOwner[i] === nul
 // 아무도 안 남은 섬은 팻말을 내린다.
 function releaseIslands() {
   const used = occupied();
-  if (typeof peers !== 'undefined') for (const p of peers.values()) if (atDesk(p)) used.delete(p.desk); // 빌려 앉은 손님은 부서가 아니다
+  if (typeof lent !== 'undefined') for (const k of lent.values()) used.delete(k); // 빌려 앉은 손님은 부서가 아니다
   ISLANDS.forEach((ks, i) => { if (!onPeerIsland(i) && ks.every((k) => !used.has(k))) islandOwner[i] = null; });
 }
 
 function seat(p) {
   p.dept = deptOf(p);
   if (pickDesk(p)) return;
-  if (typeof guestYield === 'function' && guestYield()) return seat(p); // 놀러 온 손님이 먼저 비켜 준다(visit.js)
   evictOldest(p);
   seat(p);
 }
@@ -671,12 +671,12 @@ function draw() {
   if (typeof drawAwards === 'function') drawAwards();
   drawTouches(t); // 눌러 본 물건의 반응(room.js)
   drawZones();
-  if (typeof peers !== 'undefined') drawGuestMats([...peers.values()].filter(atDesk).map((p) => p.desk));
+  if (typeof peers !== 'undefined') drawGuestMats([...lent.values()]);
   const seat = (p) => { const s = deskSeat(p); return !p.moving && p.spot === 'desk' && Math.abs(p.x - s.x) < 1 && Math.abs(p.y - s.y) < 1; };
   drawNightGlow(seat);
 
   const peerList = typeof peers === 'undefined' ? [] : [...peers.values(), ...(player ? [player] : [])];
-  const owners = new Map([...people.values(), ...peerList].map((p) => [p.desk, p]));
+  const owners = new Map([...people.values(), ...peerList, ...lentAway()].map((p) => [p.desk, p]));
   // y 순서대로 그려서 앞뒤가 맞게 한다.
   const items = [];
   DESKS.forEach((d, i) => {

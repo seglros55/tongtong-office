@@ -20,6 +20,7 @@ function peerSeat(p) {
   if (p.guest) { p.desk = null; return; } // 손님 책상은 손님이 앉겠다고 할 때 정한다(visit.js)
   const used = new Set([...people.values()].map((x) => x.desk).filter((k) => k !== null));
   for (const q of peers.values()) if (q !== p && q.desk !== null) used.add(q.desk);
+  for (const k of lent.values()) used.add(k);
   const k = ISLANDS[PEER_ISLAND].find((d) => !used.has(d));
   p.desk = k === undefined ? null : k;
 }

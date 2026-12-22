@@ -1,28 +1,32 @@
 // 손님 놀이(방장 화면 쪽): 걸어 다니는 손님, 손님이 돌보는 고양이. 고양이 모습은 손님 화면에도 보낸다.
 'use strict';
 
-// 놀러 온 손님은 남는 책상에만 앉는다. 직원이 더 필요하면 비켜 준다(office.js seat)
+// 놀러 온 손님은 남는 책상을 맡는다. 걸어 다니거나 나갔다 와도, 사무실을 껐다 켜도 손님이나 방장이 비울 때까지 그대로다
 const SIT_ORDER = [5, 2, 4, 1, 0]; // 손님 화면에서 방장이 쓰는 3번은 뺀다
+const LEND_MAX = 3; // 나머지 셋은 직원 몫으로 남긴다
+try { for (const [who, k] of JSON.parse(localStorage.getItem('guestDesks')) || []) if (typeof who === 'string' && SIT_ORDER.includes(k) && lent.size < LEND_MAX && ![...lent.values()].includes(k)) lent.set(who, k); } catch {}
+function sendLent() { window.office.shareDesk({ list: [...lent] }); }
+function saveLent() { localStorage.setItem('guestDesks', JSON.stringify([...lent])); sendLent(); }
+sendLent();
+function lentAway() { return lentEmpty(new Set([...peers.values()].filter(atDesk).map((p) => p.title))); }
 function atDesk(p) { return Boolean(p.guest && p.desk !== null); }
 function freeDesk() {
+  if (lent.size >= LEND_MAX) return undefined;
   const free = SIT_ORDER.filter((k) => !deskShown(k)); // 인계 상자가 놓인 책상도 뺀다
   return free.find((i) => islandOwner[DESKS[i].col] === null) ?? free[0]; // 되도록 부서 구역 밖
 }
 function guestSit(p) {
   if (atDesk(p)) return;
-  const k = freeDesk();
-  if (k !== undefined) p.desk = k; // 답이 돌아오기 전에 다른 손님이 같은 책상을 고르지 않게
+  const mine = lent.get(p.title), k = mine ?? freeDesk();
+  if (mine === undefined && k !== undefined) { lent.set(p.title, k); saveLent(); }
   window.office.shareDesk({ who: p.title, desk: k });
 }
-function guestUp(p) {
-  p.desk = null; p.roam = null;
-  roamTo(p, null);
-  window.office.shareDesk({ who: p.title, desk: -1 });
-}
-function guestYield() { // 가장 늦게 온 손님부터 비켜 준다
-  const p = [...peers.values()].filter(atDesk).pop();
-  if (p) guestUp(p);
-  return Boolean(p);
+function freeUp(who, self) { // 책상 비우기. self: 손님이 스스로
+  if (!lent.delete(who)) return;
+  saveLent();
+  const p = peers.get(`peer:${who}`);
+  if (p && atDesk(p)) { p.desk = null; p.roam = null; roamTo(p, null); }
+  window.office.shareDesk({ who, desk: -1, self });
 }
 function roamTo(p, roam) {
   if (p.talkUntil && !atDesk(p)) return; // 한마디가 끝나면 peerSpotPos가 이 자리로 데려다 준다
@@ -39,9 +43,10 @@ function onVisit(m) {
   const p = peers.get(`peer:${m.who}`);
   if (!p || p.leaving) return;
   const hid = hiddenSet().has(m.who);
-  if (m.type === 'sit') return guestSit(p);
+  if (m.type === 'sit') return m.off ? freeUp(p.title, true) : guestSit(p);
   if (m.type === 'walk' && m.act === 'desk') {
-    if (p.desk !== m.desk) { if (deskShown(m.desk)) return freeDesk() === undefined ? guestUp(p) : guestSit(p); p.desk = m.desk; }
+    if (lent.get(p.title) !== m.desk) return; // 그사이 비운 책상
+    p.desk = m.desk;
     p.talkUntil = 0; // 말하던 중이어도 바로 앉는다
   } else if (m.type === 'walk' && p.guest) p.desk = null;
   if (m.type === 'walk') { p.roam = m.act === 'sofa' ? null : { act: m.act, x: m.x, y: m.y }; roamTo(p, p.roam); }

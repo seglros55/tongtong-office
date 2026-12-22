@@ -191,6 +191,10 @@ function openNote() {
 // 동료 정보 카드 아래 단추(info.js)
 function peerActs(p) {
   if (p.me) return [];
+  const up = el('button', 'mini', '책상 비우기');
+  up.title = '맡은 책상을 치워요';
+  up.addEventListener('click', () => { freeUp(p.title); fillInfo(); });
+  if (p.lent) return [up];
   const hid = hiddenSet().has(p.title);
   const note = el('button', 'mini', '쪽지');
   note.addEventListener('click', () => openTalk(p.title));
@@ -201,10 +205,7 @@ function peerActs(p) {
     if (hid) list.delete(p.title); else list.add(p.title);
     window.office.shareSave({ hidden: [...list] });
   });
-  const up = el('button', 'mini', '책상 비우기');
-  up.title = '손님이 소파로 옮겨 앉아요';
-  up.addEventListener('click', () => guestUp(p));
-  const desk = atDesk(p) ? [up] : [];
+  const desk = lent.has(p.title) ? [up] : [];
   return hid ? [...desk, hide] : [...desk, note, ...(typeof prankActs === 'function' ? prankActs(p) : []), hide];
 }
 

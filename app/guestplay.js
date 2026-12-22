@@ -29,7 +29,20 @@ function walkMe(m) {
 // ---- 책상 빌려 앉기: 어느 책상인지는 방장 창이 정해서 알려 준다 ----
 const DOING = ['일하는 중', '공부 중', '독서 중', '쉬는 중'];
 function sitting() { const w = staff.get(me); return Boolean(w && w.guest && w.desk !== null && w.desk !== undefined); }
-function showSit() { $('sitBtn').textContent = sitting() ? '🛋️ 책상에서 일어나기' : '🪑 책상에 앉기'; $('sitDoing').hidden = !sitting(); }
+function showSit() {
+  $('sitBtn').textContent = sitting() ? '🛋️ 잠깐 일어나기' : lent.has(me) ? '🪑 내 책상에 앉기' : '🪑 책상에 앉기';
+  $('sitOff').hidden = !lent.has(me); $('sitDoing').hidden = !sitting();
+}
+function onDesks(list) {
+  lent.clear();
+  for (const o of Array.isArray(list) ? list : []) if (Array.isArray(o) && DESKS[o[1]]) lent.set(String(o[0]), o[1]);
+  seatAll(); showSit();
+}
+function dropDesk() { // 책상 비우기
+  if (DOING.includes($('motto').value)) setDoing('');
+  clearTimeout(walkWait);
+  post({ type: 'sit', off: true });
+}
 function setDoing(text) { $('motto').value = text; post({ type: 'motto', text }); }
 function toggleSit() {
   if (sitting()) { if (DOING.includes($('motto').value)) setDoing(''); return walkMe({ act: 'sofa', x: 0, y: 0 }); }
@@ -182,7 +195,8 @@ function onBook(b) {
 function onPlay(m) {
   if (onVersus(m)) return; // 가위바위보, 눈싸움(guestvs.js)
   if (m.type === 'walk') { const w = staff.get(m.who); if (w && (m.who !== me || m.force)) setRoam(w, m); }
-  if (m.type === 'desk') playSay(m.say === 'up' ? '사무실에 책상이 필요해서 소파로 옮겼어요' : '지금은 빈 책상이 없어요. 조금 뒤에 다시 눌러 주세요');
+  if (m.type === 'desk') playSay(m.say === 'up' ? '방장이 책상을 비웠어요' : '지금은 빈 책상이 없어요. 누가 비우면 앉을 수 있어요');
+  if (m.type === 'desks') onDesks(m.list);
   if (m.type === 'cat') onCat(m);
   if (m.type === 'books') onBooks(m.list);
   if (m.type === 'book') onBook(m);
@@ -192,7 +206,7 @@ function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
   playSay('');
-  showSit();
+  lent.clear(); showSit();
   versusReset();
 }
 function thingAt(x, y, touch) {
@@ -226,6 +240,7 @@ function startPlay() {
   });
   document.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careFor(b.dataset.care, gcats[(b.dataset.cat || 1) - 1])));
   $('sitBtn').addEventListener('click', toggleSit);
+  $('sitOff').addEventListener('click', dropDesk);
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
   fillArcade($('arcadeBody'), playGame);
   $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));

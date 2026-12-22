@@ -9,13 +9,13 @@ let infoSid = null; // 카드에 띄운 세션 id
 // 화면 좌표 → 누른 직원(명찰 또는 몸)
 function personAt(mx, my) {
   const x = mx / S, y = my / S;
-  const all = [...people.values(), ...(typeof peers === 'undefined' ? [] : peers.values())];
+  const all = [...people.values(), ...(typeof peers === 'undefined' ? [] : [...peers.values(), ...lentAway()])];
   for (const p of all) {
     if (p.me) continue; // 탕비실에 잠깐 나온 「나」
     const d = p.desk === null ? null : DESKS[p.desk];
     const onTag = d && x >= d.x + 4 && x <= d.x + 52 && y >= d.y + 5 && y <= d.y + 14;
     const onBody = Math.abs(x - p.x) <= 6 && y >= p.y - 20 && y <= p.y + 1;
-    if (onTag || onBody) return p;
+    if (onTag || (onBody && !p.lent)) return (p.lent && peers.get(`peer:${p.title}`)) || p;
   }
   return null;
 }
@@ -25,7 +25,7 @@ function minutes(ms) {
   return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간 ${m % 60}분`;
 }
 
-function cardPerson() { return people.get(infoSid) || (typeof peers === 'undefined' ? null : peers.get(infoSid)); }
+function cardPerson() { return people.get(infoSid) || (typeof peers === 'undefined' ? null : peers.get(infoSid) || lentAway().find((p) => p.sid === infoSid)); }
 
 // 카드에 적는 말. 첫 줄은 지금 무엇을 하는지, 둘째 줄부터는 꼭 필요할 때만 한마디씩
 const PEER_DOING = { shelf: 'Read', term: 'Bash', phone: 'mcp__', lectern: 'Skill', board: 'TodoWrite' }; // 동료는 자리만 알 수 있어 그 자리에서 하는 일로 말한다
@@ -39,8 +39,9 @@ function nowLine(p) {
 }
 function since(ms, text) { return ms < 60000 ? '방금 왔어요' : `${minutes(ms)}${text}`; }
 function peerNote(p, t) {
+  if (p.lent) return ['🪑 맡아 둔 책상이에요', '지금은 나가 있어요'];
   const hireN = (p.staff || []).reduce((k, s) => k + s.hires, 0);
-  return [p.guest ? (p.desk === null ? '👀 구경 중이에요' : '🪑 책상을 빌려 쓰고 있어요') : nowLine(p), since(t - p.joinedAt, '째 함께 있어요'),
+  return [p.guest ? (p.desk === null ? lent.has(p.title) ? '🪑 책상을 맡아 두고 놀고 있어요' : '👀 구경 중이에요' : '🪑 책상을 빌려 쓰고 있어요') : nowLine(p), since(t - p.joinedAt, '째 함께 있어요'),
     !p.guest && hireN && `새 직원 ${hireN}명과 함께예요`,
     p.motto && !(shareState.hidden || []).includes(p.title) && `「${p.motto}」`];
 }
@@ -105,7 +106,7 @@ function praiseBtn(p) {
 function showActs(p) {
   const acts = document.getElementById('infoActs');
   const gap = typeof prankGapLeft === 'function' && prankGapLeft(p.title) > 0; // 장난 단추가 흐려지고 다시 켜질 때 다시 만든다
-  const key = p.peer ? `${p.sid}|${(shareState.hidden || []).includes(p.title)}|${gap}|${p.noPrank}|${p.away}|${p.desk}` : `mine|${p.sid}|${lookOf(p)}`;
+  const key = p.peer ? `${p.sid}|${(shareState.hidden || []).includes(p.title)}|${gap}|${p.noPrank}|${p.away}|${lent.has(p.title)}` : `mine|${p.sid}|${lookOf(p)}`;
   if (acts.dataset.key === key) return;
   acts.dataset.key = key;
   acts.replaceChildren(...(p.peer && typeof peerActs === 'function' ? peerActs(p) : p.peer ? [] : [lookBtns(p), praiseBtn(p)]));

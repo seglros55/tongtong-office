@@ -315,6 +315,7 @@ function webJoin(want, out) {
   for (const p of liveStickies(who)) line(out, p);
   play.welcome(who, [...clients.values()].filter((c) => c.web).length - 1);
   webBeat(who, '');
+  play.back(who);
   report();
   return who;
 }
@@ -343,7 +344,7 @@ function webSay(who, m) {
   if (clients.has(who) && m && typeof m === 'object' && !play.take(who, m)) hostSaid(who, m);
 }
 function cat(m) { if (server) play.cat(m); }
-function desk(m) { if (server) play.desk(m); }
+function desk(m) { if (server || (m && m.list)) play.desk(m); }
 let web = { status: () => ({}), start() {}, stop() {}, kick() {}, unbanAll() {} }; // web.cjs나 relay.cjs가 채운다
 function setWeb(api) { web = api; }
 function newLink() { if (web.newLink) web.newLink(); }

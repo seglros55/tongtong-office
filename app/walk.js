@@ -62,6 +62,13 @@ function guestSeat(i) {
   return { x: x + again * 5, y: y + again * 3 }; // 자리보다 많으면 조금 비켜서
 }
 
+// 손님이 맡은 책상(이름 → 책상). 손님이나 방장이 비울 때까지 그대로다. 방장 창(visit.js)이 정하고 손님 화면은 받아 쓴다
+const lent = new Map();
+// 책상은 맡았는데 지금 앉아 있지 않은 손님들. sitters: 앉아 있는 이름들
+function lentEmpty(sitters) {
+  return [...lent].filter(([who]) => !sitters.has(who)).map(([who, desk]) => ({ sid: `lent:${who}`, peer: true, guest: true, lent: true, who, title: who, proj: who, desk, x: DESKS[desk].x + 28, y: DESKS[desk].y + 6, path: [], idle: true, spot: 'desk', shirt: SHIRTS[hash(`peer-${who}`) % SHIRTS.length] }));
+}
+
 // 책상 의자 자리
 function sitAt(k) { const d = DESKS[k]; return d ? { x: d.x + 26, y: d.y - 2 } : null; }
 // 놀러 온 손님이 앉은 책상의 깔개. 위아래 둘 다 손님이면 하나로 잇는다

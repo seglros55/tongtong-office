@@ -226,14 +226,14 @@ function onState(m) {
 }
 
 // 주인 있는 책상만 보인다(빈 책상은 안 그린다). 자리는 방장 창처럼 왼쪽 아래부터.
-function deskShown(k) { return [...staff.values()].some((w) => w.desk === k && !w.leaving); } // walk.js도 본다
+function deskShown(k) { return [...staff.values()].some((w) => w.desk === k && !w.leaving) || [...lent.values()].includes(k); } // walk.js도 본다
 
 function deskGuest(w) { return Boolean(w.guest && w.roam && w.roam.act === 'desk'); } // 책상을 빌려 앉은 손님(guestplay.js)
 
 // 세션 있는 사람은 들어온 순서대로 책상, 손님은 소파(차면 커피 머신 앞)
 function seatAll() {
   const list = [...staff.values()].filter((w) => !w.leaving);
-  const used = new Set(list.filter(deskGuest).map((w) => w.desk));
+  const used = new Set(lent.values());
   for (const w of list.filter((x) => !x.guest)) {
     if (w.desk === undefined || w.desk === null || used.has(w.desk)) w.desk = DESK_ORDER.find((k) => !used.has(k) && !list.some((o) => o !== w && o.desk === k && !o.guest)) ?? null;
     if (w.desk !== null) used.add(w.desk);
@@ -313,6 +313,7 @@ function draw(t) {
   AWARD_FRAMES.forEach((f, i) => drawFrame(f, here[i])); // 액자에는 지금 방에 있는 사람
   drawTouches(t); // 눌러 본 물건(room.js)
   const owners = new Map(list.filter((w) => w.desk !== null && w.desk !== undefined && !w.leaving).map((w) => [w.desk, w]));
+  for (const o of lentEmpty(new Set(list.filter((w) => deskGuest(w) && !w.leaving).map((w) => w.who)))) if (!owners.has(o.desk)) owners.set(o.desk, o); // 주인이 자리를 비운 책상
   const host = here.find((w) => !w.guest);
   for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? '공용' : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));

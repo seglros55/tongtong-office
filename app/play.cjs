@@ -11,6 +11,7 @@ const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
 
 let api;
 const places = new Map(); // 이름 → 걸어간 곳
+let owned = []; // 손님이 맡은 책상 [이름, 책상]. 방장 창이 알려 준다
 const lastAt = new Map(); // `이름|무엇` → 마지막 때
 let lastCat = null;
 
@@ -35,7 +36,7 @@ function take(who, m) {
     return true;
   }
   if (m.type === 'sit') { // 빈 책상 고르기는 직원 자리를 아는 방장 창(visit.js)이 한다
-    if (!versus.frozen(who) && !tooSoon(who, 'sit', 500)) api.send('share', { type: 'sit', who });
+    if (!versus.frozen(who) && !tooSoon(who, 'sit', 500)) api.send('share', { type: 'sit', who, off: m.off === true });
     return true;
   }
   if (m.type === 'catdo') {
@@ -53,23 +54,29 @@ function moveTo(who, x, y, stay) {
   places.set(who, at);
   if (!stay) { versus.walked(at); api.relay(at); }
 }
-// 방장 창이 정한 손님 책상. desk가 -1이면 비우기, 없으면 빈 책상이 없다는 뜻. ask는 창을 새로 띄웠을 때 자리 되묻기
+// 방장 창이 정한 손님 책상. list는 맡은 책상 전부, desk가 -1이면 비우기, 없으면 빈 책상이 없다는 뜻. ask는 창을 새로 띄웠을 때 자리 되묻기
 function desk(m) {
   if (!m || typeof m !== 'object') return;
+  if (Array.isArray(m.list)) {
+    owned = m.list.filter((o) => Array.isArray(o) && versus.seatOf(o[1])).slice(0, 6).map(([who, k]) => [api.clean(who), k]);
+    return api.broadcast({ type: 'desks', list: owned });
+  }
   const who = String(m.who || '');
   if (!api.has(who)) return;
   if (m.ask) { const at = places.get(who); if (at) api.send('share', at); return; }
   if (!Number.isInteger(m.desk)) return api.to(who, { type: 'desk', say: 'full' });
   const up = m.desk < 0;
+  if (up && !m.self) api.to(who, { type: 'desk', say: 'up' });
   if (up && (places.get(who) || {}).act !== 'desk') return;
   if (!up && !versus.seatOf(m.desk)) return;
   const at = up ? { type: 'walk', who, act: 'sofa', x: 0, y: 0, force: true } : { type: 'walk', who, act: 'desk', desk: m.desk, ...versus.seatOf(m.desk), force: true };
   places.set(who, at);
   versus.walked(at);
   api.relay(at);
-  if (up) api.to(who, { type: 'desk', say: 'up' });
 }
+function back(who) { const o = owned.find(([n]) => n === who); if (o) desk({ who, desk: o[1] }); } // 다시 온 손님은 맡아 둔 책상으로
 function welcome(who, seat) {
+  api.to(who, { type: 'desks', list: owned });
   versus.join(who, seat);
   for (const at of places.values()) api.to(who, at);
   if (lastCat) api.to(who, lastCat);
@@ -97,4 +104,4 @@ function cat(m) {
 }
 
 function init(options) { api = options.api; versus.init({ api, moveTo }); }
-module.exports = { init, take, desk, welcome, left, reset, cat };
+module.exports = { init, take, desk, back, welcome, left, reset, cat };
