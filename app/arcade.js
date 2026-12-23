@@ -15,6 +15,7 @@ const ARCADE_GAMES = [ // 이름과 순서는 통통 오락실과 같게. id가 
 const ARCADE_EXTRA = [ // 수로 노는 퍼즐이 아닌 게임은 맨 아래 「번외」로 따로 묶는다
   ['pansim', '⚾', '판정 폼 미쳤다', '야구 심판 게임'],
   ['meme', '💬', '밈잘알 테스트', '밈 퀴즈'],
+  ['quick-mission', '🔴', '딱 5초만 버텨봐', '순발력 게임'],
 ];
 const arcadeNow = new Map(); // 누구 → 지금 하는 게임
 function arcadeGame(id) { return [...ARCADE_GAMES, ...ARCADE_EXTRA].find((g) => g[0] === id); }
