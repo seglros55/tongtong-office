@@ -7,7 +7,7 @@ const TOUCH_TUNES = {
   tree: [[1047, 0], [1319, 0.08], [1568, 0.16]], plant: [[659, 0], [784, 0.1], [988, 0.2]], window: [[1568, 0], [1319, 0.08], [1047, 0.16], [784, 0.24]],
   shelf: [[523, 0], [659, 0.1]], coffee: [[330, 0], [392, 0.12], [440, 0.24]], shredder: [[147, 0], [139, 0.08], [147, 0.16]],
   fishBite: [[1175, 0], [1568, 0.07]], fishGet: [[659, 0], [784, 0.08], [1047, 0.16]], fishNew: [[659, 0], [784, 0.08], [1047, 0.16], [1319, 0.26], [1568, 0.36]], // 어항 낚시(fishing.js)
-  cork: [[988, 0], [1319, 0.07]], board: [[880, 0], [932, 0.1]], term: [[1175, 0], [880, 0.05], [1397, 0.1]], tower: [[1760, 0], [2093, 0.1]], tank: [[523, 0], [784, 0.07], [659, 0.14], [1047, 0.22]], lights: [[1047, 0], [1175, 0.08], [1319, 0.16], [1568, 0.24]],
+  fortune: [[262, 0], [330, 0.1], [262, 0.2], [1047, 0.5], [1319, 0.6]], cork: [[988, 0], [1319, 0.07]], board: [[880, 0], [932, 0.1]], term: [[1175, 0], [880, 0.05], [1397, 0.1]], tower: [[1760, 0], [2093, 0.1]], tank: [[523, 0], [784, 0.07], [659, 0.14], [1047, 0.22]], lights: [[1047, 0], [1175, 0.08], [1319, 0.16], [1568, 0.24]],
 };
 function touchTune(id) {
   if (muted || window.hiddenByKey) return;
@@ -29,10 +29,18 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); }
   arcadePanel.hidden = !open;
   seatPlayer();
 }
+// 운세 자판기(fortune.js)
+const fortunePanel = document.getElementById('fortune');
+function toggleFortune(open) {
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
+  fortunePanel.hidden = !open;
+}
+document.getElementById('fortuneClose').addEventListener('click', () => toggleFortune(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !fortunePanel.hidden) toggleFortune(false); });
 // 게임하는 「나」: TV를 누르면 문으로 들어와 소파 맨 왼쪽에 앉고, 게임 창을 닫으면 나간다
 let gameOpen = false;
 function seatPlayer() {
@@ -72,5 +80,6 @@ cv.addEventListener('click', (ev) => {
   if (id === 'tower') catCall();
   if (id === 'lp') nextRecord();
   if (id === 'arcade') toggleArcade(true);
+  if (id === 'fortune') toggleFortune(true);
   if (id === 'shelf') toggleShelf(true);
 }, true);

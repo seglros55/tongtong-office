@@ -77,7 +77,7 @@ function honorMet(who) { if (honorCount.met.length < 5 && !honorCount.met.includ
 setInterval(() => { if (cfg) { honorDay(); checkHonors(); } }, 1000);
 
 function toggleSettings(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleFortune(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
   if (open === !setPanel.hidden) return;
   if (!open && setPanel.contains(document.activeElement)) document.activeElement.blur(); // 쓰던 이름도 저장된다
   setPanel.hidden = !open;

@@ -321,7 +321,7 @@ function draw(t) {
   for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? hostSign : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
-  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
+  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
   DESKS.forEach((d, i) => {
     const o = owners.get(i);
     if (!o) return;
@@ -394,13 +394,16 @@ async function post(m) {
 }
 let lastTalk = 0;
 function sendTalk() {
-  const text = talkInput.value.trim().slice(0, setup.talkMaxChars);
-  if (!text || now() - lastTalk < setup.talkGapSeconds * 1000 + 200) return; // 너무 빠르면 글을 칸에 그대로 둔다
+  if (sayChat(talkInput.value)) talkInput.value = ''; // 너무 빠르면 글을 칸에 그대로 둔다
+}
+function sayChat(said) { // 채팅에 한 줄. 보냈으면 true
+  const text = said.trim().slice(0, setup.talkMaxChars);
+  if (!text || now() - lastTalk < setup.talkGapSeconds * 1000 + 200) return false;
   lastTalk = now();
-  talkInput.value = '';
   post({ type: 'talk', text });
   honorAdd('talk');
   const w = staff.get(me); if (w) { sayLong(w, text); news(me, '탕비실에서 한마디'); } // 내 말은 바로 그린다(서버는 보낸 사람에게 되돌려 주지 않는다)
+  return true;
 }
 $('talkBtn').addEventListener('click', sendTalk);
 talkInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) sendTalk(); });

@@ -170,6 +170,8 @@ function stopGame() {
   walkMe({ act: 'sofa', x: 0, y: 0 });
 }
 
+function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
+
 // ---- 책장: 방장이 보여주는 책만 온다. 글과 그림은 펼칠 때 받는다 ----
 let guestBooks = [], bookWant = '';
 function onBooks(list) {
@@ -238,6 +240,7 @@ function startPlay() {
     if (!k) return;
     if (k.care) return careFor(k.care, k.cat);
     if (k.touch === 'arcade') return openSheet('arcadeSheet');
+    if (k.touch === 'fortune') { openFortune(); walkMe({ act: '', ...snapFloor(8, 134) }); } // 자판기 앞으로 걸어간다
     if (k.touch === 'shelf') { openSheet('shelfSheet'); showShelf(); } // 캐릭터도 책장으로 걸어간다
     if (k.touch === 'tower') careFor('call');
     if (k.touch) touchThing(k.touch); // 내 화면에서만 움직인다
@@ -251,5 +254,6 @@ function startPlay() {
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
   fillArcade($('arcadeBody'), playGame);
   $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));
+  $('fortuneBtn').addEventListener('click', () => { touchThing('fortune'); openFortune(); });
   $('gameClose').addEventListener('click', stopGame);
 }

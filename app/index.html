@@ -164,6 +164,18 @@
   .cartridge small { margin-left: auto; color: #7a7290; font-weight: 400; }
   .cartridge:hover { background: #ffd23f; }
   #arcadeBody .extra { margin: 10px 0 0; color: #7a7290; font-size: 11px; }
+  /* 운세 자판기(fortune.js) */
+  #fortuneBody { text-align: center; }
+  #fortuneBody p { margin: 6px 0; } #fortuneBody .fortunenote { color: #7a7290; font-size: 11px; }
+  .fortuneball { width: 44px; height: 44px; margin: 12px auto 6px; box-sizing: border-box; border: 3px solid #2a2639; border-radius: 50%; background: linear-gradient(#fffaf0 46%, #2a2639 46% 54%, #8a5ac4 54%); }
+  .fortuneball.shake { animation: fortuneshake 0.14s linear infinite alternate; }
+  @keyframes fortuneshake { from { transform: translateX(-4px) rotate(-14deg); } to { transform: translateX(4px) rotate(14deg); } }
+  .fortunecard { margin: 8px 0; padding: 10px 12px; border: 2px solid #2a2639; border-radius: 6px; background: #fff; color: #2a2639; font-size: 12px; }
+  .fortunecard h3 { margin: 6px 0 10px; font-size: 15px; line-height: 1.4; word-break: keep-all; } .fortunestar { color: #a8641a; font-size: 15px; letter-spacing: 2px; }
+  .fortunecard p { display: flex; gap: 8px; text-align: left; line-height: 1.4; } .fortunecard b { flex: none; color: #7a4fb0; } .fortunecard span { word-break: keep-all; }
+  .sheet .fortunebtn { padding: 6px 14px; border: 2px solid #2a2639; border-radius: 5px; background: #ffd23f; color: #2a2639; font: 700 13px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .sheet .fortunebtn:disabled { background: #ece4d4; color: #7a7290; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .fortuneball.shake { animation: none; } }
   .sheet .empty { color: #7a7290; margin: 10px 0; }
   /* 책장(books.js): 표지와 펼친 책 */
   .covers { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 4px; }
@@ -320,6 +332,10 @@
     <div class="top"><b>통통 오락실</b><button id="arcadeClose" class="close" title="닫기">×</button></div>
     <div id="arcadeBody" class="body"></div>
   </div>
+  <div id="fortune" class="sheet" hidden>
+    <div class="top"><b>운세 자판기</b><button id="fortuneClose" class="close" title="닫기">×</button></div>
+    <div id="fortuneBody" class="body"></div>
+  </div>
   <div id="book" class="sheet" hidden>
     <div class="top"><b>방명록</b><span id="bookCount" class="count"></span><button id="bookClose" class="close" title="닫기">×</button></div>
     <div id="bookBody" class="body"></div>
@@ -344,6 +360,7 @@
   <script src="fishing.js"></script>
   <script src="arcade.js"></script>
   <script src="books.js"></script>
+  <script src="fortune.js"></script>
   <script src="office.js"></script>
   <script src="approval.js"></script>
   <script src="info.js"></script>

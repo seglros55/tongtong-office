@@ -357,7 +357,7 @@ function showShareState(s) {
 }
 
 function toggleShare(open) {
-  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
+  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
   sharePanel.hidden = !open;
   if (open) fillShare();
 }

@@ -129,15 +129,18 @@ function sendTalk() {
     pushTicker(myName(), `${noteFor}에게 ${noteMode === 'reply' ? '답장을' : '쪽지를'} 날렸어요`, C.hand, true);
     return closeTalk();
   }
-  const text = cleanText(talkInput.value, cfg.share.talkMaxChars);
-  if (!text || Date.now() - lastSaid < cfg.share.talkGapSeconds * 1000) return;
+  if (sayChat(talkInput.value)) talkInput.value = '';
+}
+function sayChat(said) { // 채팅에 한 줄. 보냈으면 true
+  const text = cleanText(said, cfg.share.talkMaxChars);
+  if (!text || Date.now() - lastSaid < cfg.share.talkGapSeconds * 1000) return false;
   lastSaid = Date.now();
   window.office.shareSay({ type: 'talk', text });
   honorAdd('talk');
   const w = player && !player.leaving ? player : myRep();
   talkOn(w, text);
   pushTicker(myName(), '탕비실에서 한마디', w.shirt, true);
-  talkInput.value = '';
+  return true;
 }
 
 function sendEmote(e) {
