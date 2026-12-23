@@ -222,7 +222,7 @@ function onState(m) {
   const before = `${w.guest}|${w.spot}|${w.away}`, play = m.game === true, swap = play !== Boolean(w.play);
   if (swap) { w.play = play; w.roam = play ? { act: 'game' } : null; w.arrive = play ? ACTS.game.text : ''; } // 방장이 소파에서 게임한다
   if (m.honor && m.honor !== w.honor && now() - w.joined > 5000 && honorOf(m)) news(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand);
-  Object.assign(w, { honor: m.honor || '', noPrank: m.noPrank === true, guest: !m.sessions, spot: m.spot || 'desk', hand: m.hand === true, idle: m.idle === true, away: m.away === true, motto: m.motto || '', look: m.look, heard: now() });
+  Object.assign(w, { crew: m.crew === true, honor: m.honor || '', noPrank: m.noPrank === true, guest: !m.sessions, spot: m.spot || 'desk', hand: m.hand === true, idle: m.idle === true, away: m.away === true, motto: m.motto || '', look: m.look, heard: now() });
   if (w.hand && !w.handShown) { w.handShown = true; say(w, '결재 대기'); } // 결재 내용은 오지 않는다. 말풍선만.
   if (!w.hand) w.handShown = false;
   if (before !== `${w.guest}|${w.spot}|${w.away}` || swap || !w.placed) { w.placed = true; seatAll(); }
@@ -317,7 +317,7 @@ function draw(t) {
   drawTouches(t); // 눌러 본 물건(room.js)
   const owners = new Map(list.filter((w) => w.desk !== null && w.desk !== undefined && !w.leaving).map((w) => [w.desk, w]));
   for (const o of lentEmpty(new Set(list.filter((w) => deskGuest(w) && !w.leaving).map((w) => w.who)))) if (!owners.has(o.desk)) owners.set(o.desk, o); // 주인이 자리를 비운 책상
-  const host = here.find((w) => !w.guest);
+  const host = here.find((w) => !w.guest && !w.crew);
   for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? hostSign : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
@@ -601,7 +601,7 @@ async function goOut() {
 
 function fillNoteTo() {
   const sel = $('noteTo'), keep = sel.value;
-  const names = [...staff.keys()].filter((n) => n !== me && !staff.get(n).leaving);
+  const names = [...staff.keys()].filter((n) => n !== me && !staff.get(n).leaving && !staff.get(n).crew);
   sel.replaceChildren(...names.map((n) => new Option(`${n}에게`, n)));
   if (names.includes(keep)) sel.value = keep;
 }

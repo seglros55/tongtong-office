@@ -5,7 +5,7 @@
 // ---- 관람객: 지금 내 사무실을 보고 있는 사람(공유로 붙은 모든 사람) ----
 function viewers() {
   if (!sharing()) return [];
-  return [...peers.entries()].filter(([k, p]) => k.startsWith('peer:') && !p.leaving).map(([, p]) => p);
+  return [...peers.entries()].filter(([k, p]) => k.startsWith('peer:') && !p.leaving && !p.crew).map(([, p]) => p);
 }
 function viewersNow() { // room.js drawViewerFaces가 부른다
   return { list: viewers().map((p) => ({ who: p.title, shirt: p.shirt, hair: p.hair })), max: cfg.share.viewerFacesMax, me: '' };

@@ -216,6 +216,9 @@
   #honorHow { min-height: 15px; margin: 5px 0 0; color: #6a6080; font-size: 11px; }
   #signs { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; font-weight: 600; }
   #signs input { width: 120px; margin-left: 4px; box-sizing: border-box; padding: 3px 6px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; font: 600 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #twoPc p { margin: 4px 0; } #twoPc .field { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; margin: 5px 0; font-size: 12px; font-weight: 600; }
+  #twoPc input { box-sizing: border-box; width: 100%; padding: 3px 6px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; font: 600 12px Pretendard, 'Malgun Gothic', sans-serif; }
+  #twoPc .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; } #twoPc .mini { margin: 0; padding: 4px 9px; } #twoPc b { display: block; margin-top: 10px; font-size: 12px; }
   .petgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
   .petkind { font-weight: 600; font-size: 10px; line-height: 1.2; justify-content: flex-start; word-break: keep-all; background: #f3ead8; }
   .pad { display: flex; gap: 8px; margin-top: 6px; }
@@ -329,7 +332,8 @@
     <div class="top"><b>환경설정</b><span class="count">칭호, 명패, 친구</span><button id="setClose" class="close" title="닫기">×</button></div>
     <div class="body"><h4>내 칭호</h4><div id="honorList"></div><p id="honorHow">놀러 온 손님 화면에서 내 이름 앞에 붙어요. 잠긴 칭호를 누르면 얻는 법이 나와요.</p>
       <h4>책상 명패</h4><div id="signs"><label>내 책상 <input id="mineText" maxlength="8"></label><label>손님 책상 <input id="signText" maxlength="8"></label></div>
-      <h4>같이 사는 친구</h4><div id="petCards"></div><div id="petPick"></div></div>
+      <h4>같이 사는 친구</h4><div id="petCards"></div><div id="petPick"></div>
+      <h4>컴퓨터 두 대 함께 쓰기</h4><div id="twoPc"></div></div>
   </div>
   <div id="share" class="sheet" hidden>
     <div class="top"><b>동료 공유</b><span class="count" id="shareWhere">같은 와이파이</span><button id="shareClose" class="close" title="닫기">×</button></div>
@@ -363,5 +367,6 @@
   <script src="touch.js"></script>
   <script src="bookshelf.js"></script>
   <script src="settings.js"></script>
+  <script src="crew.js"></script>
 </body>
 </html>

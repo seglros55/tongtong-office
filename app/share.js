@@ -12,6 +12,7 @@ const sharePanel = document.getElementById('share');
 const shareBody = document.getElementById('shareBody');
 
 function sharing() { return Boolean(shareState.on); }
+function chatting() { return sharing() || Boolean(shareState.branchLive); } // 본점에 이어져 있으면 채팅은 본점으로 간다(crew.js)
 function peerIsland() { return sharing() && [...peers.values()].some((p) => !p.guest) ? PEER_ISLAND : -1; } // 앉을 동료가 있을 때만 비워 둔다
 function peerDesks() { return new Set([...peers.values()].map((p) => p.desk).filter((k) => k !== null)); }
 
@@ -21,7 +22,7 @@ function peerSeat(p) {
   const used = new Set([...people.values()].map((x) => x.desk).filter((k) => k !== null));
   for (const q of peers.values()) if (q !== p && q.desk !== null) used.add(q.desk);
   for (const k of lent.values()) used.add(k);
-  const k = ISLANDS[PEER_ISLAND].find((d) => !used.has(d));
+  const k = ISLANDS[PEER_ISLAND].find((d) => !used.has(d)) ?? DESK_ORDER.find((d) => !used.has(d));
   p.desk = k === undefined ? null : k;
 }
 
@@ -55,16 +56,16 @@ function onPeer(m) {
     window.office.shareDesk({ who: m.who, ask: true }); // 창을 새로 띄웠으면 앉아 있던 자리를 되찾는다
     if (m.sessions === 0) honorMet(m.who);
     if (typeof hearPeer === 'function') hearPeer(p);
-    pushTicker(m.who, '동료가 들어왔어요', p.shirt);
+    pushTicker(m.who, m.crew ? '출근했어요' : '동료가 들어왔어요', p.shirt);
   }
   if (p.leaving) { p.roam = null; p.leaving = p.out = false; p.waveUntil = 0; peerSeat(p); }
   const guest = !m.sessions; // 세션 0개 = 손님(구경 중)
   const moved = p.spot !== m.spot || p.away !== m.away || p.guest !== guest;
   if (p.guest !== guest) { p.guest = guest; peerSeat(p); }
   if (m.honor && m.honor !== p.honor && now() - p.joinedAt > 5000 && honorOf(m)) pushTicker(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand, true);
-  Object.assign(p, { honor: m.honor || '', sessions: m.sessions, spot: m.spot, idle: m.idle || m.away, away: m.away, motto: m.motto || '', heard: now(),
+  Object.assign(p, { crew: m.crew === true, honor: m.honor || '', sessions: m.sessions, spot: m.spot, idle: m.idle || m.away, away: m.away, motto: m.motto || '', heard: now(),
     noPrank: m.noPrank === true, look: m.look, staff: m.staff || [], plan: m.plan || 0, waits: m.waits || 0, day: m.day || null });
-  if (m.hand && !p.hand) say(p, '동료 결재 대기', true); // 결재판에는 절대 안 뜬다
+  if (m.hand && !p.hand) say(p, m.crew ? '결재 대기' : '동료 결재 대기', true); // 결재판에는 절대 안 뜬다
   p.hand = m.hand;
   if (moved && !(p.talkUntil > now())) { // 탕비실에서 말하는 동안은 그대로
     if (guest) guestBack(p); else goTo(p, peerSpotPos(p));
@@ -161,7 +162,7 @@ function myState() {
     spot, hand: mine.some((p) => p.hand), idle: !busy || busy.idle, away: Boolean(shareState.away), game: gameOpen, honor: honorOn };
 }
 (function beat() {
-  if (cfg && sharing()) window.office.shareMine(myState());
+  if (cfg && chatting()) window.office.shareMine(myState());
   setTimeout(beat, (cfg ? cfg.share.heartbeatSeconds : 2) * 1000);
 })();
 
@@ -334,13 +335,14 @@ function fillShare() {
 
 function showShareState(s) {
   const was = sharing();
+  if (shareState.branch && !s.branch && s.branchWhy) toastNote(s.branchWhy); // 본점과 저절로 끊겼다
   shareState = s;
-  shareBtn.classList.toggle('on', s.on);
-  const waiting = Boolean(s.on && s.relay && !s.relayLive);
+  shareBtn.classList.toggle('on', s.on || Boolean(s.branch));
+  const waiting = Boolean(s.branch ? !s.branchLive : s.on && s.relay && !s.relayLive);
   shareBtn.classList.toggle('wait', waiting);
-  shareBtn.setAttribute('aria-checked', String(s.on));
-  document.getElementById('shareWord').textContent = waiting ? '여는 중' : '공유';
-  shareBtn.title = s.appGuest ? '손님을 초대하고 동료와 공유' : `${s.on ? '누르면 공유를 꺼요' : '누르면 문을 열고 초대 링크를 복사해요'}. 오른쪽 클릭: 공유 설정`;
+  shareBtn.setAttribute('aria-checked', String(s.on || Boolean(s.branch)));
+  document.getElementById('shareWord').textContent = s.branch ? '본점' : waiting ? '여는 중' : '공유';
+  shareBtn.title = s.branch ? (s.branchLive ? '본점 사무실에 이어져 있어요. 손님은 본점 링크로 초대해 주세요' : s.branchWhy || '본점에 붙는 중이에요') : s.appGuest ? '손님을 초대하고 동료와 공유' : `${s.on ? '누르면 공유를 꺼요' : '누르면 문을 열고 초대 링크를 복사해요'}. 오른쪽 클릭: 공유 설정`;
   linkBtn.hidden = !s.on || s.appGuest;
   const wrong = s.error || s.webError || ''; // 설정 판이 안 떠 있어도 문제는 알린다
   if (wrong && wrong !== shareWrong && !s.appGuest) toastNote(wrong);
@@ -349,7 +351,8 @@ function showShareState(s) {
     for (const p of peers.values()) peerLeave(p);
     if (islandOwner[PEER_ISLAND] === '동료') islandOwner[PEER_ISLAND] = null;
   }
-  if (typeof talkShow === 'function') talkShow(s.on);
+  if (typeof talkShow === 'function') talkShow(chatting());
+  if (typeof fillCrew === 'function') fillCrew();
   if (!sharePanel.hidden && document.activeElement?.closest?.('#share') == null) fillShare();
 }
 
@@ -366,6 +369,7 @@ async function copyInvite() {
   toastNote(url ? '초대 링크를 복사했어요. 메신저에 붙여 넣어 주세요' : shareState.relay ? '링크를 만들지 못했어요' : '와이파이 주소를 못 찾았어요');
 }
 shareBtn.addEventListener('click', () => {
+  if (shareState.branch) return openCrew();
   if (shareState.appGuest) return toggleShare(sharePanel.hidden);
   if (!sharing()) return copyInvite();
   const n = viewers().length; // 손님이 있으면 한 번 더 눌러야 닫힌다
@@ -375,7 +379,7 @@ shareBtn.addEventListener('click', () => {
   toastNote(shareState.relay ? '공유를 껐어요. 링크는 다음에도 그대로예요' : '공유를 껐어요');
 });
 linkBtn.addEventListener('click', copyInvite);
-shareBtn.addEventListener('contextmenu', (ev) => { ev.preventDefault(); toggleShare(sharePanel.hidden); });
+shareBtn.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (shareState.branch) openCrew(); else toggleShare(sharePanel.hidden); });
 document.getElementById('shareClose').addEventListener('click', () => toggleShare(false));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !sharePanel.hidden) toggleShare(false); });
 window.office.onShare(onPeer);

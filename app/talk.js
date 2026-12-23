@@ -71,7 +71,7 @@ function onTalk(m) {
 
 // ---- 보내기 ----
 function openTalk(to, mode) {
-  if (!sharing()) return;
+  if (!chatting()) return;
   noteFor = to || null;
   noteMode = mode || 'note';
   const sticky = noteMode === 'sticky';
@@ -93,8 +93,8 @@ async function fillChat() {
   const hid = hiddenSet();
   const list = (await window.office.chat()).filter((c) => !hid.has(c.who));
   const top = el('div', 'top');
-  top.append(el('b', '', '채팅'), el('small', '', cfg.share.chatKeepDays > 0 ? `${cfg.share.chatKeepDays}일 동안 남아요` : '지우기 전까지 남아요'));
-  if (list.length) {
+  top.append(el('b', '', '채팅'), el('small', '', shareState.branch ? '본점 채팅에 모여요. 여기에는 남지 않아요' : cfg.share.chatKeepDays > 0 ? `${cfg.share.chatKeepDays}일 동안 남아요` : '지우기 전까지 남아요'));
+  if (list.length && !shareState.branch) { // 지우기는 본점에서만
     const all = el('button', '', '모두 지우기');
     all.addEventListener('click', () => {
       if (all.dataset.sure) return window.office.chatDel(0);
@@ -107,7 +107,7 @@ async function fillChat() {
     const del = el('button', '', '×');
     del.title = '이 줄 지우기(손님 화면에서도 사라져요)';
     del.addEventListener('click', () => window.office.chatDel(c.at));
-    row.append(el('b', '', c.who), el('span', '', c.text), el('small', '', chatTime(c.at)), del);
+    row.append(el('b', '', c.who), el('span', '', c.text), el('small', '', chatTime(c.at)), ...(shareState.branch ? [] : [del]));
     return row;
   });
   chatLog.replaceChildren(top, ...(rows.length ? rows : [el('small', '', '아직 나눈 이야기가 없어요')]));
@@ -192,6 +192,7 @@ function openNote() {
 // 동료 정보 카드 아래 단추(info.js)
 function peerActs(p) {
   if (p.me) return [];
+  if (p.crew) return [praiseBtn(p)]; // 내 다른 컴퓨터의 직원
   const up = el('button', 'mini', '책상 비우기');
   up.title = '맡은 책상을 치워요';
   up.addEventListener('click', () => { freeUp(p.title); fillInfo(); });
@@ -225,7 +226,7 @@ talkInput.addEventListener('keydown', (ev) => {
 talkBar.querySelectorAll('.emo').forEach((b) => b.addEventListener('click', () => sendEmote(EMOTE_KEYS[b.textContent])));
 // 탕비실 바닥을 누르면 한마디, 쪽지 더미를 누르면 쪽지 읽기
 cv.addEventListener('click', (ev) => {
-  if (!sharing()) return;
+  if (!chatting()) return;
   const x = ev.offsetX / S, y = ev.offsetY / S;
   const onNotes = inbox.length && x >= NOTE_SPOT.x - 2 && x <= NOTE_SPOT.x + 9 && y >= NOTE_SPOT.y - 9 && y <= NOTE_SPOT.y + 4;
   const onFloor = x >= TALK_FLOOR.x && x <= TALK_FLOOR.x + TALK_FLOOR.w && y >= TALK_FLOOR.y && y <= TALK_FLOOR.y + TALK_FLOOR.h;

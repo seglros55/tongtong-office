@@ -20,6 +20,7 @@ let retry = null;
 let on = false;
 let lastError = '';
 const clients = new Map(); // 손님 이름 → socket
+const crew = new Map(); // 본점에 연결한 다른 컴퓨터 이름 → 내보낼 곳(relay.cjs). 손님이 아니라서 clients와 따로 둔다
 const lastState = new Map(); // 이름 → 마지막 상태(새로 온 손님에게 바로 보여 준다)
 const fails = new Map(); // 주소 → { n, until }
 const EMOTES = new Set(['wave', 'coffee', 'laugh', 'fire']);
@@ -146,7 +147,7 @@ function status() {
     on, role: s.role === 'guest' && cfg.appGuest ? 'guest' : 'host', appGuest: Boolean(cfg.appGuest), name: s.name || '', host: s.host || '', hasPassword: Boolean(s.password),
     away: Boolean(s.away), noPrank: Boolean(s.noPrank), look: lookOf(s.look), motto: s.mottoDay === today() ? s.motto || '' : '', hidden: s.hidden || [], connected: on && (server ? true : Boolean(guestSock && guestSock.authed)),
     guests: clients.size, addresses: myAddresses(), port: cfg.port, error: lastError,
-    webWanted: Boolean(s.web), ...web.status(),
+    webWanted: Boolean(s.web), ...web.status(), crew: [...crew.keys()], ...branch.status(),
   };
 }
 function report() { send('shareStatus', status()); }
@@ -205,7 +206,21 @@ function addChat(msg) {
   const c = { who: msg.who, text: msg.text, at: Math.max(Date.now(), (chat.length ? chat[chat.length - 1].at : 0) + 1) };
   chat = freshChat([...chat, c]);
   saveChat();
-  toWeb({ type: 'chat', ...c }); // 보낸 손님에게도 준다(줄이 보이면 전해진 것)
+  toWeb({ type: 'chat', ...c }); toCrew({ type: 'chat', ...c }); // 보낸 손님에게도 준다(줄이 보이면 전해진 것)
+  send('chat');
+}
+// 다른 컴퓨터에 남아 있던 지난 채팅을 시각 순서대로 끼운다. 이미 있는 줄은 건너뛴다
+function mergeChat(list) {
+  const have = new Set(chat.map((c) => `${c.at}|${c.who}|${c.text}`)), ats = new Set(chat.map((c) => c.at)), more = [];
+  for (const v of (Array.isArray(list) ? list : []).slice(0, 20)) {
+    const c = { who: clean(v && v.who, NAME_MAX), text: clean(v && v.text, cfg.talkMaxChars), at: Math.floor(Number(v && v.at)) || 0 };
+    if (!c.who || !c.text || c.at <= 0 || c.at > Date.now() || have.has(`${c.at}|${c.who}|${c.text}`)) continue;
+    while (ats.has(c.at)) c.at++; // at은 줄 번호라 겹치면 안 된다
+    ats.add(c.at); more.push(c);
+  }
+  if (!more.length) return;
+  chat = freshChat([...chat, ...more].sort((a, b) => a.at - b.at));
+  saveChat();
   send('chat');
 }
 function readChat() { return freshChat(chat); }
@@ -213,7 +228,7 @@ function readChat() { return freshChat(chat); }
 function deleteChat(at) {
   chat = at ? chat.filter((c) => c.at !== at) : [];
   saveChat();
-  toWeb({ type: 'chatdel', at: at || 0 });
+  toWeb({ type: 'chatdel', at: at || 0 }); toCrew({ type: 'chatdel', at: at || 0 });
   send('chat');
 }
 
@@ -273,6 +288,7 @@ function liveStickies(who) {
 
 // 쪽지: 받는 사람이 붙어 있으면 바로, 아니면 다음에 붙을 때(noteKeepHours 지나면 버림)
 function deliverNote(n) {
+  if (crew.has(n.to)) return; // 다른 컴퓨터에는 채팅만 간다
   const out = { type: 'note', from: n.from, to: n.to, text: n.text, reply: n.reply };
   if (n.to === hostName() || clients.has(n.to)) { // 다른 사람 화면에는 비행기만 날아간다(글은 없음)
     const plane = { type: 'plane', from: n.from, to: n.to };
@@ -294,7 +310,7 @@ function heldNotes(who) {
 
 // 같은 이름이 있으면 뒤에 숫자를 붙인다(방장 이름과도 안 겹치게)
 function uniqueName(want) {
-  const taken = (n) => clients.has(n) || n === hostName();
+  const taken = (n) => clients.has(n) || crew.has(n) || n === hostName();
   let name = clean(want, NAME_MAX) || '손님';
   for (let k = 2; taken(name); k++) name = `${clean(want, NAME_MAX - 1) || '손님'}${k}`;
   return name;
@@ -336,6 +352,34 @@ function webLeave(who, out) {
   relay({ type: 'gone', who }, who);
   report();
 }
+
+// ---- 본점에 연결한 다른 컴퓨터(relay.cjs가 부른다). 직원 하나로 보이고, 이쪽에서는 채팅만 보낸다 ----
+function toCrew(msg) { for (const out of crew.values()) line(out, msg); }
+function crewJoin(want, out) {
+  if (!server || crew.size >= cfg.maxPeers) return null;
+  const who = uniqueName(want);
+  crew.set(who, out);
+  report();
+  return who;
+}
+function crewSay(who, m) {
+  if (!crew.has(who) || !m || typeof m !== 'object') return;
+  if (m.type === 'past') return mergeChat(m.list);
+  if (m.type === 'talk' || m.type === 'emote') return hostSaid(who, m);
+  if (m.type !== 'state') return;
+  const st = { ...stateOf(who, { staff: m.staff, spot: m.spot, hand: m.hand, idle: m.idle, away: m.away, look: m.look, noPrank: true }), crew: true };
+  if (st.sessions) { lastState.set(who, st); relay(st); } else crewHome(who); // 일하는 클로드가 없으면 퇴근
+}
+function crewHome(who) { if (lastState.delete(who)) relay({ type: 'gone', who }); }
+function crewLeave(who, out) {
+  if (crew.get(who) !== out) return;
+  crew.delete(who);
+  crewHome(who);
+  report();
+}
+let branch = { status: () => ({}), on: () => false, state() {}, talk() {} }; // branch.cjs가 채운다
+function setBranch(api) { branch = api; }
+
 // 책장: 목록은 들어올 때와 바뀔 때 주고, 글과 그림은 펼친 책만 그 손님에게 준다
 function booksChanged() { toWeb({ type: 'books', list: books.shown() }); }
 function webSay(who, m) {
@@ -430,6 +474,7 @@ function startGuest(s) {
 }
 
 function start() {
+  if (branch.on()) return report(); // 본점에 연결한 동안은 손님도 본점 링크로 온다
   stop();
   const s = readSettings();
   if (cfg.appGuest && !s.password) { lastError = '비밀번호를 먼저 정해 주세요'; return report(); }
@@ -444,7 +489,7 @@ function stop() {
   on = false;
   clearTimeout(retry);
   web.stop();
-  if (server) { for (const sock of clients.values()) sock.destroy(); clients.clear(); lastState.clear(); play.reset(); notes = []; server.close(); server = null; }
+  if (server) { for (const sock of clients.values()) sock.destroy(); clients.clear(); crew.clear(); lastState.clear(); play.reset(); notes = []; server.close(); server = null; }
   if (guestSock) { const g = guestSock; guestSock = null; g.destroy(); }
   send('share', { type: 'reset' });
   report();
@@ -474,6 +519,7 @@ function save(input) {
 
 // 내 상태(화면이 지금 그린 것에서 뽑은 다섯 칸)
 function mine(m) {
+  if (branch.on()) return branch.state(m);
   const s = readSettings();
   const motto = s.mottoDay === today() ? s.motto : '';
   const noPrank = Boolean(s.noPrank);
@@ -484,6 +530,7 @@ function mine(m) {
 // 내가 친 담소(한마디, 이모지, 쪽지)
 function say(m) {
   if (!m || typeof m !== 'object') return;
+  if (branch.on()) return branch.talk(m);
   if (server) hostSaid(hostName(), m);
   else if (guestSock && guestSock.authed && said(guestSock.who, m)) line(guestSock, said(guestSock.who, m));
 }
@@ -504,4 +551,4 @@ function init(options) {
   play.init({ config: cfg, api: { has: (who) => clients.has(who), relay, broadcast, send, hostName, clean: (n) => clean(n, NAME_MAX), to: (who, m) => line(clients.get(who), m) } });
 }
 
-module.exports = { init, booksChanged, invite, readGuestbook, deleteGuestbook, readChat, deleteChat, kick, unbanAll, inviteAddress, start, stop, save, status, mine, cat, desk, say, clean, report, privateIp, ipv4, isHost, setWeb, webJoin, webBeat, webLook, webLeave, webSay, newLink, readSettings, writeSettings, NAME_MAX };
+module.exports = { init, crewJoin, crewSay, crewLeave, setBranch, hostName, toWindow: (ch, m) => send(ch, m), booksChanged, invite, readGuestbook, deleteGuestbook, readChat, deleteChat, kick, unbanAll, inviteAddress, start, stop, save, status, mine, cat, desk, say, clean, report, privateIp, ipv4, isHost, setWeb, webJoin, webBeat, webLook, webLeave, webSay, newLink, readSettings, writeSettings, NAME_MAX };

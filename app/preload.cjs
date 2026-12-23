@@ -55,6 +55,11 @@ contextBridge.exposeInMainWorld('office', {
   shareCat: (m) => ipcRenderer.send('shareCat', m),
   shareSay: (m) => ipcRenderer.send('shareSay', m),
   onShare: (cb) => ipcRenderer.on('share', (_e, m) => cb(m)),
+  crewCode: () => ipcRenderer.invoke('crewCode'),
+  crewCut: () => ipcRenderer.send('crewCut'),
+  mainJoin: (code, name) => ipcRenderer.invoke('mainJoin', code, name),
+  mainLeave: () => ipcRenderer.send('mainLeave'),
+  onBranchChat: (cb) => ipcRenderer.on('branchChat', (_e, c) => cb(c)),
   onShareStatus: (cb) => ipcRenderer.on('shareStatus', (_e, s) => cb(s)),
   decide: (id, decision) => ipcRenderer.send('decide', { id, decision }),
 });

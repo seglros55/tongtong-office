@@ -93,7 +93,7 @@ function stepCat(dt, t) { for (const c of gcats) if (c.on) stepOne(c, dt, t); }
 function stepOne(c, dt, t) {
   if (t < c.petUntil) return;
   if (c.host) { // 손 든 방장 직원 옆으로(이 화면의 자리 기준)
-    const boss = [...staff.values()].find((w) => !w.guest && !w.leaving);
+    const boss = [...staff.values()].find((w) => !w.guest && !w.crew && !w.leaving);
     if (boss) {
       const right = boss.x < 285, to = { x: Math.round(boss.x) + (right ? 14 : -14), y: Math.round(boss.y) };
       const goal = c.path.length ? c.path[c.path.length - 1] : c;
@@ -190,7 +190,7 @@ function showShelf() {
     openPages($('shelfBody'), b);
   });
 }
-function host() { const w = [...staff.values()].find((k) => !k.guest && !k.leaving); return w ? w.who : ''; }
+function host() { const w = [...staff.values()].find((k) => !k.guest && !k.crew && !k.leaving); return w ? w.who : ''; }
 function onBook(b) {
   if (b.id !== bookWant || $('shelfSheet').hidden || !BOOK_KINDS[b.kind]) return;
   $('shelfTitle').textContent = BOOK_KINDS[b.kind]; $('shelfBack').hidden = false;

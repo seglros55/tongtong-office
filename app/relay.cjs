@@ -31,12 +31,27 @@ function key() {
   share.writeSettings(s);
   return s.relayKey;
 }
+// 다른 컴퓨터가 직원으로 출근할 때 쓰는 연결 열쇠. 초대 링크와 다르고, 복사를 누르기 전에는 없다
+function crewCode() {
+  if (!baseUrl()) return '';
+  const s = share.readSettings();
+  if (!s.crewKey) { s.crewKey = crypto.randomBytes(24).toString('base64url'); share.writeSettings(s); share.report(); }
+  return `${baseUrl()}/crew#${s.crewKey}`;
+}
+// 옛 열쇠를 버리고 붙어 있던 컴퓨터도 끊는다
+function crewCut() {
+  const s = share.readSettings();
+  delete s.crewKey;
+  share.writeSettings(s);
+  for (const g of [...guests.values()]) if (g.crew) end(g, 'cut');
+  share.report();
+}
 function bans() { const b = share.readSettings().relayBans || {}; return { addrs: b.addrs || [], marks: b.marks || [] }; }
 function setBans(b) { const s = share.readSettings(); s.relayBans = { addrs: [...new Set(b.addrs)].slice(-200), marks: [...new Set(b.marks)].slice(-200) }; share.writeSettings(s); }
 function unbanAll() { setBans({ addrs: [], marks: [] }); share.report(); }
 
 function status() {
-  return { relay: true, relayLive: live, webOn: wanted, webLink: baseUrl() ? `${baseUrl()}/#${key()}` : '', webUntil: 0, webError: lastError, webBanned: bans().addrs.length, autoOpen: Boolean(share.readSettings().autoOpen) };
+  return { relay: true, relayLive: live, webOn: wanted, webLink: baseUrl() ? `${baseUrl()}/#${key()}` : '', webUntil: 0, webError: lastError, webBanned: bans().addrs.length, autoOpen: Boolean(share.readSettings().autoOpen), crewOk: Boolean(baseUrl()) && token().length >= 32, crewKeyed: Boolean(share.readSettings().crewKey) };
 }
 
 // ---- 서버와 연결 ----
@@ -125,7 +140,7 @@ function gone(g) {
   if (!g) return;
   clearInterval(g.beat);
   guests.delete(g.id);
-  if (g.out) { g.out.destroyed = true; share.webLeave(g.who, g.out); }
+  if (g.out) { g.out.destroyed = true; (g.crew ? share.crewLeave : share.webLeave)(g.who, g.out); }
 }
 function end(g, why) { if (why) push({ id: g.id, m: { type: why } }); push({ id: g.id, close: true }); gone(g); }
 
@@ -133,11 +148,13 @@ function onGuest(id, addr, m) {
   const answer = (status, body) => push({ id, m: { rid: m.rid, status, body: body || {} } });
   const body = m.body && typeof m.body === 'object' ? m.body : {};
   if (m.path === '/join') return join(id, addr, body, answer);
+  if (m.path === '/crew') return crewJoin(id, addr, body, answer);
   const g = guests.get(id);
   if (!g) return answer(401);
   if (m.path === '/leave') { answer(200); return gone(g); }
   if (m.path !== '/say') return answer(404);
-  if (body.type === 'look') share.webLook(g.who, body.look);
+  if (g.crew) share.crewSay(g.who, body);
+  else if (body.type === 'look') share.webLook(g.who, body.look);
   else if (body.type === 'motto') { g.motto = share.clean(body.text, setup.mottoMaxChars); share.webBeat(g.who, g.motto); }
   else if (body.type === 'guestbook') { // 방명록은 하루 한 번
     const day = new Date().toDateString();
@@ -147,21 +164,40 @@ function onGuest(id, addr, m) {
   } else share.webSay(g.who, body); // 길이 자르기와 제어 문자 빼기는 share.cjs의 said가 한다
   answer(200, { ok: true });
 }
-function sameKey(k) {
-  const a = Buffer.from(String(k || '')), b = Buffer.from(key());
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+function sameKey(k, real) {
+  const a = Buffer.from(String(k || '')), b = Buffer.from(real || '');
+  return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function join(id, addr, body, answer) {
+// 틀리면 답까지 하고 true. 다섯 번 틀린 곳은 10분 막는다
+function refused(addr, body, real, answer) {
   const f = fails.get(addr) || { n: 0, until: 0 };
-  if (f.until > Date.now()) return answer(429, { error: '여러 번 틀려서 10분 동안 막혔어요' });
-  if (!sameKey(body.key)) {
+  if (f.until > Date.now()) { answer(429, { error: '여러 번 틀려서 10분 동안 막혔어요' }); return true; }
+  if (!sameKey(body.key, real)) {
     f.n++;
     if (f.n >= 5) { f.until = Date.now() + 10 * 60000; f.n = 0; }
     if (fails.size > 500) fails.clear();
     fails.set(addr, f);
-    return answer(403, { error: '링크가 바뀌었거나 맞지 않아요. 방장에게 새 링크를 받아 주세요.' });
+    answer(403, { error: '링크가 바뀌었거나 맞지 않아요. 방장에게 새 링크를 받아 주세요.' });
+    return true;
   }
   fails.delete(addr);
+  return false;
+}
+function crewJoin(id, addr, body, answer) {
+  if (refused(addr, body, share.readSettings().crewKey, answer)) return;
+  const mark = `crew-${/^[\w-]{16,40}$/.test(body.mark) ? body.mark : addr}`;
+  gone(guests.get(id));
+  for (const o of [...guests.values()]) if (o.mark === mark) end(o, 'moved');
+  const g = { id, addr, mark, crew: true, who: null, out: null, beat: null };
+  const out = { destroyed: false, write: (text) => { if (!out.destroyed) push({ id, m: JSON.parse(text) }); }, destroy: () => { if (!out.destroyed) end(g, ''); } };
+  g.who = share.crewJoin(share.clean(body.name, share.NAME_MAX) || '원격', out);
+  if (!g.who) return answer(409, { error: '본점에 연결할 수 있는 컴퓨터가 다 찼어요' });
+  g.out = out;
+  guests.set(id, g);
+  answer(200, { who: g.who });
+}
+function join(id, addr, body, answer) {
+  if (refused(addr, body, key(), answer)) return;
   const mark = /^[\w-]{16,40}$/.test(body.mark) ? body.mark : addr, b = bans();
   if (b.addrs.includes(addr) || b.marks.includes(mark)) return answer(403, { error: '방장이 이 링크로는 다시 들어오지 못하게 했어요.' });
   gone(guests.get(id));
@@ -192,7 +228,7 @@ function kick(who) {
 }
 // 「새 링크로 바꾸기」: 옛 링크는 못 쓰고, 들어온 손님은 나가고, 내보낸 목록은 비운다
 function newLink() {
-  for (const g of [...guests.values()]) end(g, 'bye');
+  for (const g of [...guests.values()]) if (!g.crew) end(g, 'bye');
   const s = share.readSettings();
   delete s.relayKey; delete s.relayBans;
   share.writeSettings(s);
@@ -208,4 +244,4 @@ function init(options) {
   if (options.autoOpen && share.readSettings().autoOpen) setTimeout(() => share.start(), 1500);
 }
 
-module.exports = { init };
+module.exports = { init, crewCode, crewCut };

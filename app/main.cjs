@@ -8,6 +8,7 @@ const { config, logFile } = require('../shared.cjs');
 const { titleOf, usageOf } = require('./titles.cjs');
 const dex = require('./dex.cjs');
 const share = require('./share.cjs');
+const branch = require('./branch.cjs');
 const books = require('./books.cjs');
 
 const W = 320 * config.scale;
@@ -239,7 +240,7 @@ function saveBounds() {
 // 화면은 켤 때 최근 기록을 다시 틀어 만들기 때문에 직원 상태가 그대로 돌아온다.
 // 공유 중에는 손님이 끊기지 않게 아무것도 하지 않고 ↻만 노랗게 바꾼다. 사람이 ↻를 누르면 한꺼번에 반영한다.
 const ROOT = path.join(__dirname, '..');
-const MAIN_FILES = new Set(['main.cjs', 'preload.cjs', 'titles.cjs', 'dex.cjs', 'share.cjs', 'web.cjs', 'relay.cjs', 'play.cjs', 'versus.cjs', 'books.cjs', 'config.json', 'shared.cjs']);
+const MAIN_FILES = new Set(['main.cjs', 'preload.cjs', 'titles.cjs', 'dex.cjs', 'share.cjs', 'web.cjs', 'relay.cjs', 'play.cjs', 'versus.cjs', 'branch.cjs', 'books.cjs', 'config.json', 'shared.cjs']);
 const WATCHED = /\.(js|cjs|html|css|json)$/;
 let changed = new Set();
 let changeTimer = null;
@@ -458,11 +459,21 @@ require(config.share.relayUrl && !demo ? './relay.cjs' : './web.cjs').init({ // 
   setup: { skyHours: config.skyHours || {}, theme: config.theme, talkMaxChars: config.share.talkMaxChars, talkShowChars: config.share.talkShowChars, talkGapSeconds: config.share.talkGapSeconds, viewerFacesMax: config.share.viewerFacesMax, cheerGapSeconds: config.share.cheerGapSeconds, guestbookMaxChars: config.share.guestbookMaxChars, noteMaxChars: config.share.noteMaxChars, mottoMaxChars: config.share.mottoMaxChars, mottoShowChars: config.share.mottoShowChars, prankMaxChars: config.share.prankMaxChars, prankGapSeconds: config.share.prankGapSeconds, stickySeconds: config.share.stickySeconds, coffeeBoostSeconds: config.share.coffeeBoostSeconds, talkSeconds: config.share.talkSeconds },
 });
 if (process.argv.includes('--door')) setTimeout(() => { if (!share.status().on) share.start(); }, 1500); // 다시 켜기 전에 문이 열려 있었다
+// 컴퓨터 두 대 함께 쓰기: 본점은 연결 열쇠를 주고(relay.cjs), 다른 컴퓨터는 그 열쇠로 붙는다(branch.cjs)
+if (!demo) { share.setBranch(branch); setTimeout(branch.start, 1500); }
+ipcMain.handle('crewCode', (ev) => { // 열쇠 값은 화면에 주지 않고 클립보드에만 넣는다
+  const code = fromWin(ev) && !demo ? require('./relay.cjs').crewCode() : '';
+  if (code) clipboard.writeText(code);
+  return Boolean(code);
+});
+ipcMain.on('crewCut', (ev) => { if (fromWin(ev) && !demo) require('./relay.cjs').crewCut(); });
+ipcMain.handle('mainJoin', (ev, code, name) => (fromWin(ev) && !demo ? branch.join(code, name) : '시연에서는 연결할 수 없어요'));
+ipcMain.on('mainLeave', (ev) => { if (fromWin(ev)) branch.leave(); });
 ipcMain.handle('shareStatus', () => share.status());
 ipcMain.on('shareSave', (ev, s) => { if (fromWin(ev) && s && typeof s === 'object') share.save(s); });
 // 방명록(방장만 봄)과 보는 사람 내보내기
-ipcMain.handle('chat', (ev) => (fromWin(ev) ? share.readChat() : []));
-ipcMain.on('chatDel', (ev, at) => { if (fromWin(ev)) share.deleteChat(Number(at) || 0); });
+ipcMain.handle('chat', (ev) => (!fromWin(ev) ? [] : branch.on() ? branch.lines() : share.readChat()));
+ipcMain.on('chatDel', (ev, at) => { if (fromWin(ev) && !branch.on()) share.deleteChat(Number(at) || 0); });
 // 내가 쓴 책(책장)
 books.init({ config, demo, onChange: share.booksChanged });
 ipcMain.handle('books', (ev) => (fromWin(ev) ? books.all() : []));
