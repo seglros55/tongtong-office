@@ -16,18 +16,25 @@ const ARCADE_EXTRA = [ // 수로 노는 퍼즐이 아닌 게임은 맨 아래 �
   ['pansim', '⚾', '판정 폼 미쳤다', '야구 심판 게임'],
   ['meme', '💬', '밈잘알 테스트', '밈 퀴즈'],
 ];
-function fillArcade(box, play) {
-  const card = ([id, icon, name, genre]) => {
+const arcadeNow = new Map(); // 누구 → 지금 하는 게임
+function arcadeGame(id) { return [...ARCADE_GAMES, ...ARCADE_EXTRA].find((g) => g[0] === id); }
+function todayGame(day = new Date()) { return ARCADE_GAMES[Math.floor((day.getTime() - day.getTimezoneOffset() * 60000) / 86400000) % ARCADE_GAMES.length]; } // 날마다 다음 게임으로
+function arcadeLine(id) { return `「${arcadeGame(id)[2]}」 하고 있어요`; }
+// here(이름): 아직 방에 있는 사람인지. 판을 열 때마다 다시 부른다
+function fillArcade(box, play, here = () => true) {
+  const card = ([id, icon, name, genre], today) => {
     const b = document.createElement('button'), small = document.createElement('small');
-    b.className = 'cartridge'; b.type = 'button';
-    small.textContent = genre;
+    const who = [...arcadeNow].filter(([k, g]) => g === id && here(k)).map(([k]) => k);
+    b.className = `cartridge${today === true ? ' today' : ''}`; b.type = 'button';
+    small.textContent = who.length ? `${who.slice(0, 2).join(', ')}${who.length > 2 ? ` 말고도 ${who.length - 2}명` : ''} 하는 중` : genre;
+    if (who.length) small.className = 'now';
     b.append(`${icon} ${name}`, small);
     b.addEventListener('click', () => play(id, name));
     return b;
   };
-  const extra = document.createElement('div');
-  extra.className = 'extra'; extra.textContent = '번외';
-  box.replaceChildren(...ARCADE_GAMES.map(card), extra, ...ARCADE_EXTRA.map(card));
+  const line = (text) => { const p = document.createElement('div'); p.className = 'extra'; p.textContent = text; return p; };
+  const pick = todayGame();
+  box.replaceChildren(line('오늘의 한 판'), card(pick, true), line('통통 오락실'), ...ARCADE_GAMES.filter((g) => g !== pick).map(card), line('번외'), ...ARCADE_EXTRA.map(card));
 }
 
 // 소파 왼쪽, 방명록 탁자 바로 옆. playing이면 화면에서 게임이 돌아간다
@@ -45,6 +52,7 @@ function drawTv(t, playing) {
     for (let i = 0; i < 12 && i <= n; i++) rect(sx + 1 + (i % 4) * 3, sy + 1 + Math.floor(i / 4) * 3, 2, 2, C[['bad', 'hand', 'pinTerm', 'pinDesk'][(i * 3 + Math.floor(i / 4)) % 4]]);
     return;
   }
+  if (Math.floor(t / 4000) % 2) return fishText(todayGame()[1], sx + 6.5, sy + 8, 7, C.bubbleText); // 번갈아 오늘의 한 판
   const tilt = [0, -1, 0, 1][Math.floor(t / 500) % 4]; // 쉬는 동안엔 오락실 간판: 빨강 조이스틱이 까딱까딱
   rect(sx + 3, sy + 7, 7, 2, C.trim); rect(sx + 6, sy + 4, 1, 3, C.trim); rect(sx + 5 + tilt, sy + 1, 3, 3, C.bad);
 }

@@ -174,6 +174,11 @@
   .sheet .weartext.on, .sheet .wearitem.on { background: #ffd23f; } .sheet .wearink.on { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 4px #2a2639; }
   #wearWho { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px 0; } #wearNote { margin: 6px 10px 0; color: #7a7290; font-size: 11px; }
   .blink { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; } .blink input { margin: 0; }
+  /* 원기획 좋아요(like.js) */
+  .likehello { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; word-break: keep-all; } .likecount { display: block; margin-top: 10px; font-size: 13px; }
+  .sheet .likebtn { display: block; width: 100%; padding: 10px; border: 2px solid #2a2639; border-radius: 6px; background: #ffb3c1; color: #2a2639; font: 700 15px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; } .sheet .likebtn:disabled { background: #ffe98a; opacity: 1; cursor: default; }
+  .likelinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .likelinks .fortunebtn { width: 100%; } .likelinks a { text-decoration: none; }
+  #arcadeBody .today { background: #ffd23f; } #arcadeBody .now { color: #c0392b; font-weight: 700; }
   /* 종이공 던지기(toss.js) */
   .sheet .tosspic { position: static; display: block; width: 100%; aspect-ratio: 220 / 124; border: 2px solid #2a2639; border-radius: 5px; box-sizing: border-box; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; user-select: none; }
   .tossnote { margin: 0; font-size: 13px; font-weight: 700; } #tossBody .wearside { align-items: center; margin-top: 8px; } #tossBody h4 { margin: 10px 0 4px; font-size: 11px; color: #7a7290; }
@@ -227,6 +232,7 @@
   #shelf .title, #shelf textarea { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 5px 8px; border: 2px solid #2a2639; border-radius: 4px; background: #fff; color: #2a2639; font: 13px/1.6 Pretendard, 'Malgun Gothic', sans-serif; resize: none; user-select: text; }
   #shelf .title { font-weight: 700; }
   /* 환경설정(settings.js): 같이 사는 친구 고르기 */
+  #like { width: 350px; max-height: calc(100vh - 42px); }
   #toss { width: 350px; max-height: calc(100vh - 42px); }
   #coffee { width: 440px; max-height: calc(100vh - 42px); }
   #wear { width: 480px; max-height: calc(100vh - 42px); }
@@ -357,6 +363,10 @@
     <div id="wearWho"></div><p id="wearNote"></p>
     <div id="wearBody" class="body"></div>
   </div>
+  <div id="like" class="sheet" hidden>
+    <div class="top"><b>원기획 좋아요</b><button id="likeClose" class="close" title="닫기">×</button></div>
+    <div id="likeBody" class="body"></div>
+  </div>
   <div id="toss" class="sheet" hidden>
     <div class="top"><b>종이공 던지기</b><button id="tossClose" class="close" title="닫기">×</button></div>
     <div id="tossBody" class="body"></div>
@@ -400,6 +410,7 @@
   <script src="toy.js"></script>
   <script src="drink.js"></script>
   <script src="toss.js"></script>
+  <script src="like.js"></script>
   <script src="office.js"></script>
   <script src="approval.js"></script>
   <script src="info.js"></script>

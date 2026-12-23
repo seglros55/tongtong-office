@@ -20,6 +20,7 @@ const FILES = {
   '/toy.js': ['toy.js', 'text/javascript; charset=utf-8'],
   '/drink.js': ['drink.js', 'text/javascript; charset=utf-8'],
   '/toss.js': ['toss.js', 'text/javascript; charset=utf-8'],
+  '/like.js': ['like.js', 'text/javascript; charset=utf-8'],
   '/library.js': ['library.js', 'text/javascript; charset=utf-8'],
   '/walk.js': ['walk.js', 'text/javascript; charset=utf-8'],
   '/catart.js': ['catart.js', 'text/javascript; charset=utf-8'],

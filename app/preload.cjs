@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('office', {
   dex: () => ipcRenderer.invoke('dex'),
   today: () => ipcRenderer.invoke('today'),
   awards: () => ipcRenderer.invoke('awards'),
+  makerLink: (id) => ipcRenderer.send('makerLink', id),
   playGame: (id) => ipcRenderer.send('playGame', id),
   gameOpen: () => ipcRenderer.invoke('gameOpen'),
   onGameOpen: (cb) => ipcRenderer.on('gameOpen', (_e, on) => cb(on)),

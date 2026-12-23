@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync } from 'no
 const from = new URL('../app/', import.meta.url), to = new URL('./public/', import.meta.url);
 rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
-const files = ['room.js', 'petcare.js', 'fishing.js', 'arcade.js', 'books.js', 'fortune.js', 'wear.js', 'toy.js', 'drink.js', 'toss.js', 'library.js', 'walk.js', 'catart.js', 'fun.js', 'guestvs.js', 'guestplay.js', 'guest.js'];
+const files = ['room.js', 'petcare.js', 'fishing.js', 'arcade.js', 'books.js', 'fortune.js', 'wear.js', 'toy.js', 'drink.js', 'toss.js', 'like.js', 'library.js', 'walk.js', 'catart.js', 'fun.js', 'guestvs.js', 'guestplay.js', 'guest.js'];
 for (const f of files) copyFileSync(new URL(f, from), new URL(f, to));
 // src/index.js는 목록에 있는 파일만 준다. 새 파일을 빠뜨리면 여기서 멈춘다
 const relay = readFileSync(new URL('./src/index.js', import.meta.url), 'utf8');

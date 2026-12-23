@@ -155,6 +155,7 @@ async function careFor(what, c = gcat) {
 
 // ---- 게임기 TV: 고른 게임을 방 위에 겹쳐 띄운다. 하는 동안 내 캐릭터는 소파에 앉아 조종기를 잡는다 ----
 function playGame(id, name) {
+  arcadeNow.set(me, id); post({ type: 'play', id });
   openSheet('');
   const frame = document.createElement('iframe');
   frame.title = name; frame.src = `${ARCADE_URL}/${id}/`;
@@ -168,6 +169,7 @@ function playGame(id, name) {
 function stopGame() {
   if ($('gameBox').hidden) return;
   $('gameBox').hidden = true;
+  arcadeNow.delete(me); post({ type: 'play', id: '' });
   $('gameBody').replaceChildren(); // 소리까지 멈춘다
   walkMe({ act: 'sofa', x: 0, y: 0 });
 }
@@ -226,6 +228,24 @@ function onToss(m) {
   tossFly(staff.get(m.who), m.hit);
 }
 
+// ---- 원기획 좋아요(like.js). 하루에 하나인지는 방장 창이 본다 ----
+function openLike() {
+  openSheet('likeSheet');
+  fillLike($('likeBody'), { name: () => me, press: () => post({ type: 'like' }), arcade: openArcade });
+}
+function onLikes(m) {
+  setLikes(...likesClean(m));
+  if (!m.who) return;
+  touchThing('like'); news(m.who, `${MAKER}을 좋아해요 💛`);
+  if (m.who === me) honorAdd('like');
+}
+function openArcade() { showGames(); openSheet('arcadeSheet'); }
+function showGames() { fillArcade($('arcadeBody'), playGame, (who) => { const w = staff.get(who); return Boolean(w && !w.leaving); }); }
+function onGame(m) {
+  if (!arcadeGame(m.id)) arcadeNow.delete(m.who); else { arcadeNow.set(m.who, m.id); if (!m.old) news(m.who, arcadeLine(m.id)); }
+  if (!$('arcadeSheet').hidden) showGames();
+}
+
 function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
 
 // ---- 책장: 방장이 보여주는 책만 온다. 글과 그림은 펼칠 때 받는다 ----
@@ -265,6 +285,8 @@ function onPlay(m) {
   if (m.type === 'toy') onToy(m);
   if (m.type === 'drink') onDrink(m);
   if (m.type === 'toss') onToss(m);
+  if (m.type === 'likes') onLikes(m);
+  if (m.type === 'play' && m.who !== me) onGame(m);
   if (m.type === 'tosses') tossBoard = tossClean(m.list);
   if (m.type === 'books') onBooks(m.list);
   if (m.type === 'book') onBook(m);
@@ -273,7 +295,7 @@ function playSay(text) { $('playMsg').textContent = text; if (text && $('playShe
 function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
-  playSay(''); closeCatPlay(); toys.clear(); drinks.clear(); tossBoard = [];
+  playSay(''); closeCatPlay(); toys.clear(); drinks.clear(); tossBoard = []; arcadeNow.clear();
   lent.clear(); showSit();
   versusReset();
 }
@@ -302,9 +324,10 @@ function startPlay() {
     const [x, y] = at(ev), k = thingAt(x, y, touch);
     if (!k) return;
     if (k.care) return careFor(k.care, k.cat);
-    if (k.touch === 'arcade') return openSheet('arcadeSheet');
+    if (k.touch === 'arcade') return openArcade();
     if (k.touch === 'toy') return takeToy();
     if (k.touch === 'fortune') { openFortune(); walkMe({ act: '', ...snapFloor(8, 134) }); } // 자판기 앞으로 걸어간다
+    if (k.touch === 'like') return openLike();
     if (k.touch === 'bin') { openToss(); return tossWalk(); }
     if (k.touch === 'shelf') { openSheet('shelfSheet'); showShelf(); } // 캐릭터도 책장으로 걸어간다
     if (k.touch === 'tower') careFor('call');
@@ -318,8 +341,8 @@ function startPlay() {
   $('sitOff').addEventListener('click', dropDesk);
   fillHonors(); setInterval(() => { if (!dark && staff.get(me)) checkHonors(); }, 1000);
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
-  fillArcade($('arcadeBody'), playGame);
-  $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));
+  $('arcadeBtn').addEventListener('click', openArcade);
+  $('likeBtn').addEventListener('click', openLike);
   $('tossBtn').addEventListener('click', () => { openToss(); tossWalk(); });
   $('brewBtn').addEventListener('click', () => { openCoffee(); walkMe({ act: 'coffee', x: 0, y: 0 }); });
   $('fortuneBtn').addEventListener('click', () => { touchThing('fortune'); openFortune(); });

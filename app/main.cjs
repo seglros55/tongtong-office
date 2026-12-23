@@ -357,6 +357,9 @@ ipcMain.handle('award', (_e, day, entry) => {
   fs.mkdirSync(path.dirname(awardsFile), { recursive: true });
   fs.writeFileSync(awardsFile, JSON.stringify(Object.fromEntries(keep.map((k) => [k, all[k]])), null, 2));
 });
+// 원기획 좋아요 액자의 링크(like.js와 같은 이름). 정해진 주소만 원래 쓰던 브라우저로 연다
+const MAKER_LINKS = { story: 'https://won-plan.com/posts/playing-arcade-while-ai-works', star: 'https://github.com/seglros55/tongtong-office' };
+ipcMain.on('makerLink', (ev, id) => { if (fromWin(ev) && Object.hasOwn(MAKER_LINKS, id)) shell.openExternal(MAKER_LINKS[id]); });
 // 게임기 TV에서 고른 통통 오락실 게임: 휴대폰만 한 창 하나. 사무실을 숨기면 같이 숨는다
 const ARCADE = 'https://move-just-one.pages.dev';
 let gameWin = null;

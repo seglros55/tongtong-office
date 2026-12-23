@@ -131,6 +131,7 @@ function drawRoom(t, staff = [], extra = []) {
   if (!calling) { rect(180, 35, 12, 3, C.trim); rect(180, 34, 2, 5, C.trim); rect(190, 34, 2, 5, C.trim); }
 
   drawWallClock();
+  drawLikeFrame(t); // 원기획 좋아요 액자(like.js)
 
   // 커피 머신
   rect(146, 50, 30, 15, C.woodDark);

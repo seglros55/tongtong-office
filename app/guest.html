@@ -58,6 +58,11 @@
   .sheet .wearitem { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; box-sizing: border-box; padding: 4px 2px; border: 2px solid #2a2639; border-radius: 5px; background: #fffaf0; color: #2a2639; font: 600 10px Pretendard, 'Malgun Gothic', sans-serif; white-space: nowrap; cursor: pointer; }
   .wearitem canvas { width: 28px; height: 48px; image-rendering: pixelated; }
   .sheet .weartext.on, .sheet .wearitem.on { background: #ffd23f; } .sheet .wearink.on { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 4px #2a2639; }
+  /* 원기획 좋아요(like.js) */
+  .likehello { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; word-break: keep-all; } .likecount { display: block; margin-top: 10px; font-size: 13px; }
+  .sheet .likebtn { display: block; width: 100%; padding: 10px; border: 2px solid #2a2639; border-radius: 6px; background: #ffb3c1; color: #2a2639; font: 700 15px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; } .sheet .likebtn:disabled { background: #ffe98a; opacity: 1; cursor: default; }
+  .likelinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .likelinks .fortunebtn { width: 100%; } .likelinks a { text-decoration: none; }
+  #arcadeBody .today { background: #ffd23f; } #arcadeBody .now { color: #c0392b; font-weight: 700; }
   /* 종이공 던지기(toss.js) */
   .sheet .tosspic { position: static; display: block; width: 100%; aspect-ratio: 220 / 124; border: 2px solid #2a2639; border-radius: 5px; box-sizing: border-box; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; user-select: none; }
   .tossnote { margin: 0; font-size: 13px; font-weight: 700; } #tossBody .wearside { align-items: center; margin-top: 8px; } #tossBody h4 { margin: 10px 0 4px; font-size: 11px; color: #7a7290; }
@@ -223,7 +228,7 @@
           <div class="row pets"><button class="play" data-care="pet">🐱 치즈 고양이 쓰다듬기</button><button class="play" data-care="pet" data-cat="2">🐱 황제 쓰다듬기</button><button class="play" data-care="pet" data-cat="3">🐱 하얀 고양이 쓰다듬기</button><button class="play" data-care="call">모두 모여!</button></div>
           <div class="row"><button class="play" data-care="bowl">🍚 밥</button><button class="play" data-care="churu">츄르</button><button class="play" data-care="snack">🐟 간식</button><button class="play" id="toyBtn">🪶 낚싯대로 놀아 주기</button></div>
           <p class="note" id="playMsg"></p>
-          <div class="row"><button class="play" id="arcadeBtn">🕹️ 통통 오락실</button><button class="play" id="tossBtn">🗑️ 종이공 던지기</button><button class="play" id="brewBtn">☕ 커피 내리기</button><button class="play" id="fortuneBtn">🔮 오늘의 운세</button></div>
+          <div class="row"><button class="play" id="arcadeBtn">🕹️ 통통 오락실</button><button class="play" id="tossBtn">🗑️ 종이공 던지기</button><button class="play" id="brewBtn">☕ 커피 내리기</button><button class="play" id="fortuneBtn">🔮 오늘의 운세</button><button class="play" id="likeBtn">💛 원기획 좋아요</button></div>
         </div>
       </div>
       <div class="sheet panel" id="arcadeSheet" hidden>
@@ -233,6 +238,10 @@
       <div class="sheet panel" id="wearSheet" hidden>
         <div class="top"><b>캐릭터 코디</b><button class="close" title="닫기">×</button></div>
         <div class="body" id="wearBody"></div>
+      </div>
+      <div class="sheet panel" id="likeSheet" hidden>
+        <div class="top"><b>원기획 좋아요</b><button class="close" title="닫기">×</button></div>
+        <div class="body" id="likeBody"></div>
       </div>
       <div class="sheet panel" id="tossSheet" hidden>
         <div class="top"><b>종이공 던지기</b><button class="close" title="닫기">×</button></div>
@@ -303,6 +312,7 @@
 <script src="toy.js"></script>
 <script src="drink.js"></script>
 <script src="toss.js"></script>
+<script src="like.js"></script>
 <script src="walk.js"></script>
 <script src="catart.js"></script>
 <script src="fun.js"></script>

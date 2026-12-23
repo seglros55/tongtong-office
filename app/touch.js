@@ -29,7 +29,7 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); toggleLike(false); showGames(); }
   arcadePanel.hidden = !open;
   seatPlayer();
 }
@@ -63,12 +63,42 @@ function onDrink(m) {
 }
 window.office.onShare(onDrink);
 function toggleCoffee(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleToss(false); fillBrew(document.getElementById('coffeeBody'), { friends: drinkFriends, give: giveDrink }); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleToss(false); toggleLike(false); fillBrew(document.getElementById('coffeeBody'), { friends: drinkFriends, give: giveDrink }); }
   else stopBrew();
   coffeePanel.hidden = !open;
 }
 document.getElementById('coffeeClose').addEventListener('click', () => toggleCoffee(false));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !coffeePanel.hidden) toggleCoffee(false); });
+// 원기획 좋아요(like.js). 한 사람이 하루에 하나. 이 창이 세고 손님에게 알려 준다
+const likeSheet = document.getElementById('like');
+const likeDay = () => new Date().toDateString();
+let likeOn = likeDay();
+function saveLikes(n, today, who) {
+  likeOn = likeDay(); setLikes(n, today);
+  localStorage.setItem('likes', JSON.stringify({ n, day: likeOn, today }));
+  window.office.shareDesk({ likes: n, today, who });
+}
+try { const k = JSON.parse(localStorage.getItem('likes')) || {}, [n, today] = likesClean(k); saveLikes(n, k.day === likeDay() ? today : []); } catch { saveLikes(0, []); }
+function likesToday() { if (likeOn !== likeDay()) saveLikes(likes.n, []); }
+setInterval(likesToday, 30000);
+function likeFrom(who) {
+  likesToday();
+  if (likes.today.includes(who) || likes.today.length >= 30) return;
+  saveLikes(likes.n + 1, [...likes.today, who], who);
+  if (who === myName()) honorAdd('like');
+  touchThing('like'); touchTune('praise');
+  pushTicker(who, `${MAKER}을 좋아해요 💛`, C.hand, true);
+}
+window.office.onShare((m) => { if (m.type === 'like' && !hiddenSet().has(m.who)) likeFrom(m.who); });
+function toggleLike(open) {
+  if (open) {
+    toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleCoffee(false); toggleToss(false);
+    fillLike(document.getElementById('likeBody'), { name: myName, press: () => likeFrom(myName()), arcade: () => { toggleLike(false); toggleArcade(true); }, open: (id) => window.office.makerLink(id) });
+  } else likePanel = null;
+  likeSheet.hidden = !open;
+}
+document.getElementById('likeClose').addEventListener('click', () => toggleLike(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !likeSheet.hidden) toggleLike(false); });
 // 종이공 던지기(toss.js). 오늘의 순위는 이 창이 모으고 손님에게 나눠 준다. 날이 바뀌면 새로 시작한다
 const tossPanel = document.getElementById('toss');
 let tossDay = '';
@@ -93,7 +123,7 @@ function onToss(m) {
 window.office.onShare(onToss);
 function toggleToss(open) {
   if (open) {
-    toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleCoffee(false);
+    toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleCoffee(false); toggleLike(false);
     const tell = (m) => { if (sharing()) window.office.shareSay({ type: 'toss', ...m }); };
     const w = makeWalker(`me-${myName()}`, 0, 0); dress(w, shareState.wear);
     fillToss(document.getElementById('tossBody'), {
@@ -110,7 +140,7 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !tossP
 // 운세 자판기(fortune.js)
 const fortunePanel = document.getElementById('fortune');
 function toggleFortune(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleCoffee(false); toggleToss(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleCoffee(false); toggleToss(false); toggleLike(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
   fortunePanel.hidden = !open;
 }
 document.getElementById('fortuneClose').addEventListener('click', () => toggleFortune(false));
@@ -136,12 +166,22 @@ function seatPlayer() {
 function setGameOpen(on) {
   if (on === gameOpen) return;
   gameOpen = on;
+  if (!on) tellGame('');
   seatPlayer();
   if (cfg && sharing()) window.office.shareMine(myState()); // 손님 화면에도 바로
 }
 window.office.onGameOpen(setGameOpen);
 window.office.gameOpen().then(setGameOpen);
-fillArcade(document.getElementById('arcadeBody'), (id) => { setGameOpen(true); toggleArcade(false); window.office.playGame(id); });
+function tellGame(id) { // 무슨 게임을 하는지 손님에게도 알린다. ''이면 그만함
+  if (id) { arcadeNow.set(myName(), id); pushTicker(myName(), arcadeLine(id), C.hand, true); } else arcadeNow.delete(myName());
+  if (cfg && sharing()) window.office.shareSay({ type: 'play', id });
+}
+function showGames() { fillArcade(document.getElementById('arcadeBody'), (id) => { setGameOpen(true); toggleArcade(false); window.office.playGame(id); tellGame(id); }, (who) => who === myName() || Boolean(walkerOf(who))); }
+window.office.onShare((m) => {
+  if (m.type !== 'play' || m.who === myName() || hiddenSet().has(m.who)) return;
+  if (!arcadeGame(m.id)) arcadeNow.delete(m.who); else { arcadeNow.set(m.who, m.id); pushTicker(m.who, arcadeLine(m.id), C.hand, true); }
+  if (!arcadePanel.hidden) showGames();
+});
 document.getElementById('arcadeClose').addEventListener('click', () => toggleArcade(false));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !arcadePanel.hidden) toggleArcade(false); });
 cv.addEventListener('mousemove', (ev) => { if (touchUnder(ev)) cv.style.cursor = 'pointer'; });
@@ -157,6 +197,7 @@ cv.addEventListener('click', (ev) => {
   if (id === 'arcade') toggleArcade(true);
   if (id === 'fortune') toggleFortune(true);
   if (id === 'bin') toggleToss(true);
+  if (id === 'like') toggleLike(true);
   if (id === 'coffee') toggleCoffee(true);
   if (id === 'toy') { openCatPlay(); pushTicker(myName(), careText('toy', cats), C.hand, true); }
   if (id === 'shelf') toggleShelf(true);

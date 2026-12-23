@@ -13,6 +13,7 @@ const HONORS = {
   lovec: { name: '동물 단짝', how: '낚싯대 호감도 모두 500점', need: 500, have: (c) => c.love },
   loveb: { name: '놀이 친구', how: '낚싯대 호감도 모두 200점', need: 200, have: (c) => c.love },
   lovea: { name: '낚싯대 새내기', how: '낚싯대 호감도 모두 50점', need: 50, have: (c) => c.love },
+  fan: { name: '원기획 1호 팬', how: '서로 다른 날 일곱 번 좋아요 누르기', need: 7, have: (c) => c.like },
   sniper: { name: '백발백중', how: '종이공 던지기 한 판에 45점', need: 45, have: (c) => c.tossTop },
   tosser: { name: '골인 장인', how: '종이공 백 번 골인', need: 100, have: (c) => c.toss },
   barista: { name: '바리스타', how: '커피 열 잔 선물하기', need: 10, have: (c) => c.gift },
@@ -26,12 +27,12 @@ const LOVE_TITLES = ['lovee', 'loved', 'lovec', 'loveb', 'lovea'];
 // 이 컴퓨터(손님은 이 브라우저)에서 센다. 다 모으면 얻고, 얻은 것 가운데 하나를 이름 앞에 단다.
 // 알리는 일(sendHonor, honorNews)은 손님 화면은 guestplay.js, 방장 창은 settings.js가 한다
 const honorSide = window.office ? 'host' : 'guest';
-const honorCount = { care: 0, rps: 0, talk: 0, days: 0, love: 0, gift: 0, toss: 0, tossTop: 0, day: '', met: [] };
+const honorCount = { care: 0, rps: 0, talk: 0, days: 0, love: 0, gift: 0, toss: 0, tossTop: 0, like: 0, day: '', met: [] };
 let honorGot = [], honorOn = '';
 function myHonors() { return Object.keys(HONORS).filter((id) => !HONORS[id].for || HONORS[id].for === honorSide); }
 try {
   const k = JSON.parse(localStorage.getItem('honors')) || {}, c = k.count || {};
-  for (const n of ['care', 'rps', 'talk', 'days', 'love', 'gift', 'toss', 'tossTop']) honorCount[n] = Math.max(0, Math.floor(Number(c[n]) || 0));
+  for (const n of ['care', 'rps', 'talk', 'days', 'love', 'gift', 'toss', 'tossTop', 'like']) honorCount[n] = Math.max(0, Math.floor(Number(c[n]) || 0));
   honorCount.day = String(c.day || '');
   honorCount.met = (Array.isArray(c.met) ? c.met : []).map(String).slice(0, 5);
   honorGot = (Array.isArray(k.got) ? k.got : []).filter((id) => myHonors().includes(id));

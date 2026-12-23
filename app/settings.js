@@ -99,7 +99,7 @@ function fillWardrobe(sid) {
   fillWear(document.getElementById('wearBody'), staff || mine);
 }
 function toggleWear(open, sid = '') {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleArcade(false); toggleFortune(false); toggleCoffee(false); toggleToss(false); fillWardrobe(sid); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleArcade(false); toggleFortune(false); toggleCoffee(false); toggleToss(false); toggleLike(false); fillWardrobe(sid); }
   wearPanel.hidden = !open;
 }
 document.getElementById('wearBtn').addEventListener('click', () => toggleWear(true));
@@ -107,7 +107,7 @@ document.getElementById('wearClose').addEventListener('click', () => toggleWear(
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !wearPanel.hidden) toggleWear(false); });
 
 function toggleSettings(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); toggleLike(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
   if (open === !setPanel.hidden) return;
   if (!open && setPanel.contains(document.activeElement)) document.activeElement.blur(); // 쓰던 이름도 저장된다
   setPanel.hidden = !open;

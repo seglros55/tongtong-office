@@ -34,7 +34,7 @@ function setStrip(m) {
   }
   if (!was) {
     closeInfo();
-    closeCatPlay(); toggleArcade(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false);
+    closeCatPlay(); toggleArcade(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); toggleLike(false);
     toggleSettings(false);
     stripSpots.clear();
   }

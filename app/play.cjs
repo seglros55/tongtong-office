@@ -14,6 +14,8 @@ const drinks = new Map(); // 받은 사람 → { from, code, until }. 커피 한
 const DRINK_MS = 600000;
 const TOSS = new Set(['best', 'good', 'near', 'miss']), TOSS_MAX = 80;
 let tosses = []; // 종이공 던지기 오늘의 순위 [이름, 점수]. 방장 창이 알려 준다
+let hearts = { type: 'likes', n: 0, today: [] }; // 원기획 좋아요. 방장 창이 센다
+const gaming = new Map(); // 누구 → 하고 있는 오락실 게임
 const places = new Map(); // 이름 → 걸어간 곳
 let sign = '', mine = ''; // 손님 책상과 방장 책상 팻말 글자
 let owned = []; // 손님이 맡은 책상 [이름, 책상]. 방장 창이 알려 준다
@@ -59,6 +61,17 @@ function take(who, m) {
     api.relay({ type: 'drink', who: to, from: who, code: m.code, left: DRINK_MS });
     return true;
   }
+  if (m.type === 'like') { // 하루 한 번인지는 방장 창(touch.js)이 본다
+    if (!tooSoon(who, 'like', 1000)) api.send('share', { type: 'like', who });
+    return true;
+  }
+  if (m.type === 'play') { // 오락실 게임을 시작하거나('') 그만함
+    const id = typeof m.id === 'string' && /^[a-z-]{3,20}$/.test(m.id) ? m.id : '';
+    if (id && tooSoon(who, 'play', 2000)) return true;
+    if (id) gaming.set(who, id); else if (!gaming.delete(who)) return true;
+    api.relay({ type: 'play', who, id }, who);
+    return true;
+  }
   if (m.type === 'toss') { // 종이공 던지기: 한 번 던진 것(hit)이나 한 판 점수(n)
     if (Number.isInteger(m.n) && m.n > 0 && m.n <= TOSS_MAX) { if (!tooSoon(who, 'tossn', 8000)) api.relay({ type: 'toss', who, n: m.n }, who); }
     else if (TOSS.has(m.hit) && !tooSoon(who, 'toss', 700)) api.relay({ type: 'toss', who, hit: m.hit }, who);
@@ -82,6 +95,10 @@ function moveTo(who, x, y, stay) {
 // 방장 창이 정한 손님 책상. list는 맡은 책상 전부, desk가 -1이면 비우기, 없으면 빈 책상이 없다는 뜻. ask는 창을 새로 띄웠을 때 자리 되묻기
 function desk(m) {
   if (!m || typeof m !== 'object') return;
+  if (Number.isInteger(m.likes) && m.likes >= 0) {
+    hearts = { type: 'likes', n: m.likes, today: (Array.isArray(m.today) ? m.today : []).slice(0, 30).map((s) => api.clean(s)) };
+    return api.broadcast(m.who ? { ...hearts, who: api.clean(m.who) } : hearts);
+  }
   if (Array.isArray(m.toss)) {
     tosses = m.toss.filter((o) => Array.isArray(o) && Number.isInteger(o[1]) && o[1] > 0 && o[1] <= TOSS_MAX).slice(0, 10).map(([who, n]) => [api.clean(who), n]);
     return api.broadcast({ type: 'tosses', list: tosses });
@@ -108,6 +125,8 @@ function back(who) { const o = owned.find(([n]) => n === who); if (o) desk({ who
 function welcome(who, seat) {
   api.to(who, { type: 'desks', list: owned, sign, mine });
   api.to(who, { type: 'tosses', list: tosses });
+  api.to(who, hearts);
+  for (const [k, id] of gaming) api.to(who, { type: 'play', who: k, id, old: true });
   versus.join(who, seat);
   for (const at of places.values()) api.to(who, at);
   if (lastCat) api.to(who, lastCat);
@@ -115,10 +134,10 @@ function welcome(who, seat) {
   versus.welcome(who);
 }
 function left(who) {
-  places.delete(who); drinks.delete(who);
+  places.delete(who); drinks.delete(who); gaming.delete(who);
   versus.left(who);
 }
-function reset() { versus.reset(); places.clear(); drinks.clear(); lastAt.clear(); lastCat = null; }
+function reset() { versus.reset(); places.clear(); drinks.clear(); gaming.clear(); lastAt.clear(); lastCat = null; }
 
 // 방장 화면의 고양이 모습. 정해진 칸만 나눠 준다
 function cat(m) {

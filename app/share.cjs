@@ -161,7 +161,7 @@ function hostName() { return readSettings().name || '방장'; }
 
 // 방장이 받은 담소(손님 것이든 방장 자신의 것이든)
 function hostSaid(who, m) {
-  if (m && m.type === 'toss' && who === hostName()) { play.take(who, m); return; }
+  if (m && (m.type === 'toss' || m.type === 'play') && who === hostName()) { play.take(who, m); return; }
   if (m && m.type === 'drink') { play.take(who, m); return; } // 방장이 내린 커피(손님 것은 webSay에서 바로 간다)
   const msg = said(who, m);
   if (!msg) return;
