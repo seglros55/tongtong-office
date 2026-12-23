@@ -45,7 +45,7 @@ function onVisit(m) {
     const p = peers.get(`peer:${m.who}`);
     if (m.off || !p || p.leaving || hiddenSet().has(m.who)) { toys.delete(m.who); return; }
     if (!toys.has(m.who)) pushTicker(m.who, careText('toy', cats), p.shirt, true);
-    toyMove(m.who, m.x, m.y);
+    toyMove(m.who, m.x, m.y, m.cat);
     return;
   }
   if (!['walk', 'catdo', 'sit'].includes(m.type)) return;
@@ -96,7 +96,7 @@ setInterval(() => {
   for (const c of cats) if (t - c.at > 400) catStep(c); // 띠 모드나 내려 둔 창에서도 손님 화면의 고양이는 움직인다
   const m = { ...catView(cat, t), second: catView(emperor, t), third: catView(snowy, t), stock: { bowl: larder.bowl, churu: larder.churu, parcel: larder.parcelAt ? t - larder.parcelAt : -1 } };
   const toy = toys.get(TOY_MINE);
-  if (toy) m.toy = { x: Math.round(toy.tx), y: Math.round(toy.ty) };
+  if (toy) m.toy = { x: Math.round(toy.tx), y: Math.round(toy.ty), cat: toy.pet };
   const sign = JSON.stringify([catSign(m), catSign(m.second), catSign(m.third), larder, m.toy]);
   if (sign === catSent && t - catSentAt < 15000) return;
   catSent = sign; catSentAt = t;

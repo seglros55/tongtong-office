@@ -37,12 +37,12 @@ catNameInput.addEventListener('keydown', (ev) => {
 });
 catNameInput.addEventListener('blur', () => nameDone(true));
 window.addEventListener('click', (ev) => { // 이름표는 바닥이나 책상 위에 떠 있으니 방의 다른 클릭보다 먼저
-  if (ev.target !== cv || stripOn() || tankOpen || catUnder(ev)) return;
+  if (ev.target !== cv || stripOn() || closeUp() || catUnder(ev)) return;
   const c = cats.find((k) => onCatTag(k, ev));
   if (c) { ev.stopImmediatePropagation(); nameCat(c); }
 }, true);
 cv.addEventListener('contextmenu', (ev) => {
-  if (stripOn() || tankOpen) return;
+  if (stripOn() || closeUp()) return;
   const c = catUnder(ev) || cats.find((k) => onCatTag(k, ev));
   if (c) { ev.preventDefault(); nameCat(c); }
 });

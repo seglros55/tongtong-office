@@ -347,6 +347,7 @@ function draw(t) {
   drawToys(t, (who) => who || (host && host.who) || '방장');
   drawTouchWords(t);
   drawTankView(t); // 어항 가까이 보기(petcare.js)
+  drawCatPlay(t);
   drawNews(newsList, '방에서 생긴 일이 여기에 나와요');
   drawLogBook(!$('chatSheet').hidden, unread > 0 && Math.floor(t / 700) % 2 === 0); // 누르면 채팅 기록
 }

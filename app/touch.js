@@ -33,11 +33,6 @@ function toggleArcade(open) {
   arcadePanel.hidden = !open;
   seatPlayer();
 }
-// 고양이 낚싯대(toy.js)
-function putToy() {
-  if (toyStop() > 3000) honorCare();
-  toastNote('낚싯대를 내려놓았어요');
-}
 // 운세 자판기(fortune.js)
 const fortunePanel = document.getElementById('fortune');
 function toggleFortune(open) {
@@ -87,6 +82,6 @@ cv.addEventListener('click', (ev) => {
   if (id === 'lp') nextRecord();
   if (id === 'arcade') toggleArcade(true);
   if (id === 'fortune') toggleFortune(true);
-  if (id === 'toy') { toyStart(toastNote); pushTicker(myName(), careText('toy', cats), C.hand, true); }
+  if (id === 'toy') { openCatPlay(); pushTicker(myName(), careText('toy', cats), C.hand, true); }
   if (id === 'shelf') toggleShelf(true);
 }, true);

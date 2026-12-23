@@ -64,7 +64,7 @@ const gcats = [gcat, gemperor, gsnowy]; // 방장 화면(cat.js)과 같은 차�
 const careAt = {}; // 무엇 → 마지막 때
 const CARE_GAP = { pet: 1500, snack: 4000, churu: 10000, bowl: 10000, call: 8000 };
 function onCat(m) {
-  if (m.toy) toyMove('', m.toy.x, m.toy.y).keep = 20000; else toys.delete(''); // 방장의 낚싯대. 멈춰 있으면 소식이 15초에 한 번 온다
+  if (m.toy) toyMove('', m.toy.x, m.toy.y, m.toy.cat).keep = 20000; else toys.delete(''); // 방장의 낚싯대. 멈춰 있으면 소식이 15초에 한 번 온다
   catMove(gcat, m);
   if (m.stock) Object.assign(larder, { bowl: m.stock.bowl, churu: m.stock.churu, parcelAt: m.stock.parcel >= 0 ? now() - m.stock.parcel : 0 });
   if (m.second) catMove(gemperor, m.second); else gemperor.on = false;
@@ -174,20 +174,19 @@ function stopGame() {
 
 // ---- 고양이 낚싯대(toy.js) ----
 function takeToy() {
-  if (toyOn()) return putToy();
   if (!gcats.some((c) => c.on)) return playSay(`${petWord(gcats)}가 아직 안 보여요`);
-  openSheet(''); // 판이 방을 가리지 않게
-  toyStart(playSay); news(me, careText('toy', gcats));
+  openSheet(''); // 다른 판이 방을 가리지 않게
+  openCatPlay(); news(me, careText('toy', gcats));
 }
-function putToy() {
-  if (toyStop() > 3000) honorAdd('care');
+function putToy(told) {
+  if (told) { saveLoveHonor(); honorAdd('care'); }
   post({ type: 'toy', off: true });
-  playSay('낚싯대를 내려놓았어요');
 }
+function toySpot() { const w = staff.get(me); return w ? [w.x < 34 ? w.x + 14 : w.x - 24, w.y + 22] : [150, 92]; } // 내 캐릭터가 낚싯대를 든 것처럼
 function onToy(m) {
   if (m.off) return toys.delete(m.who);
   if (!toys.has(m.who) && staff.get(m.who)) news(m.who, careText('toy', gcats));
-  toyMove(m.who, m.x, m.y);
+  toyMove(m.who, m.x, m.y, m.cat);
 }
 
 function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
@@ -234,7 +233,7 @@ function playSay(text) { $('playMsg').textContent = text; if (text && $('playShe
 function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
-  playSay(''); toys.clear();
+  playSay(''); closeCatPlay(); toys.clear();
   lent.clear(); showSit();
   versusReset();
 }
@@ -254,7 +253,7 @@ function startPlay() {
   $('shelfBack').addEventListener('click', showShelf);
   const touch = matchMedia('(pointer: coarse)').matches;
   const at = (ev) => [(ev.offsetX / cv.clientWidth) * LW, (ev.offsetY / cv.clientHeight) * VIEW_H];
-  bindToy(at, () => false, putToy);
+  bindCatPlay(at, { list: () => gcats, spot: toySpot, end: putToy, brag: { can: () => true, say: (text) => playSay(sayChat(text) ? '채팅에 자랑했어요' : '조금 있다가 다시 눌러 주세요') } });
   setInterval(() => { const m = !dark && toyMsg(); if (m) post({ type: 'toy', ...m }); }, 100);
   $('toyBtn').addEventListener('click', takeToy);
   cv.addEventListener('mousemove', (ev) => { catHover = null; if (hover || dark) return; const k = thingAt(...at(ev), false); if (k && k.cat) catHover = k.cat; cv.style.cursor = k && !k.floor ? 'pointer' : ''; });

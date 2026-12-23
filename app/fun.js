@@ -7,21 +7,28 @@ const HONORS = {
   angler: { name: '초보 낚시꾼', how: '물고기 다섯 가지 낚기', need: 5, have: (_c, b) => Object.keys(b).length },
   gold: { name: '황금손', how: '황금잉어 낚기', need: 1, have: (_c, b) => (b.gold ? 1 : 0) },
   butler: { name: '동물 집사', how: '동물 친구 서른 번 돌보기', need: 30, have: (c) => c.care },
+  // 낚싯대로 쌓은 호감도를 모두 더한 점수(toy.js). 높은 것부터 적는다
+  lovee: { name: '마성의 집사', how: '낚싯대 호감도 모두 2000점', need: 2000, have: (c) => c.love },
+  loved: { name: '동물 마음 도둑', how: '낚싯대 호감도 모두 1000점', need: 1000, have: (c) => c.love },
+  lovec: { name: '동물 단짝', how: '낚싯대 호감도 모두 500점', need: 500, have: (c) => c.love },
+  loveb: { name: '놀이 친구', how: '낚싯대 호감도 모두 200점', need: 200, have: (c) => c.love },
+  lovea: { name: '낚싯대 새내기', how: '낚싯대 호감도 모두 50점', need: 50, have: (c) => c.love },
   rps: { for: 'guest', name: '가위바위보왕', how: '가위바위보 다섯 번 이기기', need: 5, have: (c) => c.rps },
   talk: { name: '수다왕', how: '채팅 쉰 번 쓰기', need: 50, have: (c) => c.talk },
   regular: { for: 'guest', name: '단골손님', how: '서로 다른 날 다섯 번 놀러 오기', need: 5, have: (c) => c.days },
   daily: { for: 'host', name: '개근왕', how: '서로 다른 날 다섯 번 사무실 열기', need: 5, have: (c) => c.days },
   crowd: { for: 'host', name: '인기 방장', how: '이름이 다른 손님 다섯 명 맞이하기', need: 5, have: (c) => c.met.length },
 };
+const LOVE_TITLES = ['lovee', 'loved', 'lovec', 'loveb', 'lovea'];
 // 이 컴퓨터(손님은 이 브라우저)에서 센다. 다 모으면 얻고, 얻은 것 가운데 하나를 이름 앞에 단다.
 // 알리는 일(sendHonor, honorNews)은 손님 화면은 guestplay.js, 방장 창은 settings.js가 한다
 const honorSide = window.office ? 'host' : 'guest';
-const honorCount = { care: 0, rps: 0, talk: 0, days: 0, day: '', met: [] };
+const honorCount = { care: 0, rps: 0, talk: 0, days: 0, love: 0, day: '', met: [] };
 let honorGot = [], honorOn = '';
 function myHonors() { return Object.keys(HONORS).filter((id) => !HONORS[id].for || HONORS[id].for === honorSide); }
 try {
   const k = JSON.parse(localStorage.getItem('honors')) || {}, c = k.count || {};
-  for (const n of ['care', 'rps', 'talk', 'days']) honorCount[n] = Math.max(0, Math.floor(Number(c[n]) || 0));
+  for (const n of ['care', 'rps', 'talk', 'days', 'love']) honorCount[n] = Math.max(0, Math.floor(Number(c[n]) || 0));
   honorCount.day = String(c.day || '');
   honorCount.met = (Array.isArray(c.met) ? c.met : []).map(String).slice(0, 5);
   honorGot = (Array.isArray(k.got) ? k.got : []).filter((id) => myHonors().includes(id));

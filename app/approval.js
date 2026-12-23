@@ -70,7 +70,7 @@ function decideFront(ev, d) {
   setTimeout(() => { mark.remove(); stamping = false; render(); }, 450);
 }
 card.querySelectorAll('button').forEach((btn) => btn.addEventListener('click', (ev) => {
-  if (fishing.on && Date.now() - shownAt < ASK_WAIT) return; // 낚시하다 막 뜬 결재판을 잘못 누르지 않게
+  if ((fishing.on || catPlay.on) && Date.now() - shownAt < ASK_WAIT) return; // 낚시나 낚싯대 놀이를 하다 막 뜬 결재판을 잘못 누르지 않게
   decideFront(ev, btn.dataset.d);
 }));
 
@@ -83,7 +83,7 @@ function askAt(x, y) { // 그림 좌표 → 결재를 기다리는 직원. 겹�
   return hits.find((p) => queue[0].req.sid === p.sid) || hits[0] || null;
 }
 function askUnder(ev) {
-  if (ev.target !== cv || (tankOpen && !stripOn())) return null;
+  if (ev.target !== cv || (closeUp() && !stripOn())) return null;
   if (stripOn()) return askAt(ev.clientX / stripU, stripG - (stripMsg.h - ev.clientY) / stripU); // 띠는 바닥부터 잰다
   return askAt(ev.offsetX / S, ev.offsetY / S);
 }

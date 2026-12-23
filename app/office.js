@@ -32,7 +32,9 @@ function deskShown(k) {
 const cv = document.getElementById('c');
 let ctx = cv.getContext('2d'); // settings.js가 작은 그림을 그릴 때 잠깐 바꾼다
 let S = 2, cfg = null;
-bindToy((ev) => [ev.offsetX / S, ev.offsetY / S], (ev) => personAt(ev.offsetX, ev.offsetY), () => putToy()); // 고양이 낚싯대. 다른 누르기보다 먼저 받게 여기서
+bindCatPlay((ev) => [ev.offsetX / S, ev.offsetY / S], { // 고양이 낚싯대 판(toy.js). 다른 누르기보다 먼저 받게 여기서
+  list: () => cats, end: (told) => { if (told) { saveLoveHonor(); honorCare(); } }, brag: { can: () => chatting(), say: (text) => toastNote(sayChat(text) ? '채팅에 자랑했어요' : '조금 있다가 다시 눌러 주세요') },
+});
 let D = 2; // 그림 배율(크게 보기면 커진다). 누른 자리는 화면 단위라 S로 나눈다.
 
 const people = new Map(); // sid → 직원
@@ -704,6 +706,7 @@ function draw() {
   if (typeof drawGuests === 'function') drawGuests(t);
   drawTouchWords(t);
   drawTankView(t); // 어항 가까이 보기(petcare.js)
+  drawCatPlay(t);
   drawTicker();
 
   showWaiting();

@@ -17,6 +17,7 @@ const lastAt = new Map(); // `이름|무엇` → 마지막 때
 let lastCat = null;
 
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round((Number(v) || 0) * 10) / 10));
+const petNo = (n) => (n === 1 || n === 2 || n === 3 ? n : 0); // 몇 번째 동물 친구인지
 function tooSoon(who, what, ms) {
   const k = `${who}|${what}`, t = Date.now();
   if (t - (lastAt.get(k) || 0) < ms) return true;
@@ -45,7 +46,7 @@ function take(who, m) {
     return true;
   }
   if (m.type === 'toy') { // 고양이 낚싯대의 깃털 자리
-    if (m.off === true || !tooSoon(who, 'toy', 250)) api.relay(m.off === true ? { type: 'toy', who, off: true } : { type: 'toy', who, x: num(m.x, 6, 314), y: num(m.y, 68, 174) }, who);
+    if (m.off === true || !tooSoon(who, 'toy', 250)) api.relay(m.off === true ? { type: 'toy', who, off: true } : { type: 'toy', who, x: num(m.x, 6, 314), y: num(m.y, 68, 174), cat: petNo(m.cat) }, who);
     return true;
   }
   if (m.type === 'rps') { if (!tooSoon(who, 'rps', 150)) versus.rps(who, m); return true; }
@@ -105,7 +106,7 @@ function cat(m) {
     meals: (Array.isArray(m.meals) ? m.meals : []).slice(0, 8).filter((k) => k && MEALS.has(k.kind)).map((k) => ({ kind: k.kind, ...pt(k), eat: num(k.eat, -1, 60000) })),
     pet: num(m.pet, 0, 10000), host: m.host === true, meow: m.meow === true,
   });
-  lastCat = { type: 'cat', ...one(m), ...(m.toy && typeof m.toy === 'object' ? { toy: { x: num(m.toy.x, 6, 314), y: num(m.toy.y, 68, 174) } } : {}), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second, third: 둘째와 셋째(coat는 catart.js의 CAT_FUR)
+  lastCat = { type: 'cat', ...one(m), ...(m.toy && typeof m.toy === 'object' ? { toy: { x: num(m.toy.x, 6, 314), y: num(m.toy.y, 68, 174), cat: petNo(m.toy.cat) } } : {}), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second, third: 둘째와 셋째(coat는 catart.js의 CAT_FUR)
   api.broadcast(lastCat);
 }
 
