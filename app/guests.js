@@ -109,7 +109,7 @@ async function fillBook() {
   }
 }
 function toggleGuestbook(open) {
-  if (open) for (const f of ['toggleShare', 'toggleArcade', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
+  if (open) for (const f of ['toggleShare', 'toggleArcade', 'toggleWear', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
   if (open) viewCard.hidden = true;
   bookPanel.hidden = !open;
   if (open) { bookFresh = false; fillBook(); }

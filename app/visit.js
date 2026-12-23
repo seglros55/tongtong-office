@@ -41,6 +41,13 @@ function onVisit(m) {
     if (m.type === 'rpsshow' && m.win) pushTicker(m.win, `가위바위보에서 ${m.win === m.a ? m.b : m.a}님을 이겼어요`, C.hand, true);
     return;
   }
+  if (m.type === 'toy') { // 손님의 낚싯대
+    const p = peers.get(`peer:${m.who}`);
+    if (m.off || !p || p.leaving || hiddenSet().has(m.who)) { toys.delete(m.who); return; }
+    if (!toys.has(m.who)) pushTicker(m.who, careText('toy', cats), p.shirt, true);
+    toyMove(m.who, m.x, m.y);
+    return;
+  }
   if (!['walk', 'catdo', 'sit'].includes(m.type)) return;
   const p = peers.get(`peer:${m.who}`);
   if (!p || p.leaving) return;
@@ -74,7 +81,7 @@ let catSent = '', catSentAt = 0;
 function catView(c, t) {
   const g = c.goal, host = Boolean(g && g.kind === 'hand'), there = host && !c.path.length;
   return {
-    name: c.name, coat: c.coat, x: c.x, y: c.y, dir: c.dir, pose: catPose(t, c), path: c.path, speed: g && g.kind === 'hand' ? 70 : g && g.kind === 'meal' ? MEALS[g.what.kind].speed : g ? 40 : c.rush ? 75 : CAT_SPEED,
+    name: c.name, coat: c.coat, x: c.x, y: c.y, dir: c.dir, pose: catPose(t, c), path: c.path, speed: g && g.kind === 'hand' ? 70 : g && g.kind === 'meal' ? MEALS[g.what.kind].speed : g && g.kind === 'toy' ? TOY_SPEED : g ? 40 : c.rush ? 75 : CAT_SPEED,
     desk: c.spot && c.spot.desk !== undefined ? c.spot.desk : -1, pet: Math.max(0, c.petUntil - t), host, meow: Boolean(there && catWatch && catMeows(catWatch)),
     meals: c.meals.map((k) => ({ kind: k.kind, x: k.x, y: k.y, eat: k.eatAt ? t - k.eatAt : -1 })),
   };
@@ -88,7 +95,9 @@ setInterval(() => {
   const t = Date.now();
   for (const c of cats) if (t - c.at > 400) catStep(c); // 띠 모드나 내려 둔 창에서도 손님 화면의 고양이는 움직인다
   const m = { ...catView(cat, t), second: catView(emperor, t), third: catView(snowy, t), stock: { bowl: larder.bowl, churu: larder.churu, parcel: larder.parcelAt ? t - larder.parcelAt : -1 } };
-  const sign = JSON.stringify([catSign(m), catSign(m.second), catSign(m.third), larder]);
+  const toy = toys.get(TOY_MINE);
+  if (toy) m.toy = { x: Math.round(toy.tx), y: Math.round(toy.ty) };
+  const sign = JSON.stringify([catSign(m), catSign(m.second), catSign(m.third), larder, m.toy]);
   if (sign === catSent && t - catSentAt < 15000) return;
   catSent = sign; catSentAt = t;
   window.office.shareCat(m);

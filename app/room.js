@@ -277,6 +277,7 @@ function drawWalker(w, t, seated) {
   if (look === 'f') { P(-4, -17, 2, 8, w.hair); P(2, -17, 2, 8, w.hair); } // 여자 캐릭터: 어깨까지 긴 머리
   if (!w.moving || Math.floor(t / 900) % 6) { P(-1, -14, 1, 1, C.bubbleText); P(1, -14, 1, 1, C.bubbleText); }
   P(-1, -12, 2, 1, C.skinShade);
+  drawWear(w, P); // 코디(wear.js)
   if (w.tired) { P(-2, -13, 1, 1, C.tired); P(1, -13, 1, 1, C.tired); } // 피곤한 눈 밑
   if (w.small) { // 새 직원 직무 모자(종류별 색)
     const hat = (cfg.agentHats || {})[w.agentType] || cfg.agentHatOther || C.text;
@@ -393,6 +394,7 @@ const viewerFaces = new Map(); // 이름 → { at, gone, shirt, hair }
 function drawViewerFaces(t, { list, max, me }) {
   const live = new Set(list.map((v) => v.who));
   for (const v of list) { const f = viewerFaces.get(v.who); if (!f || f.gone) viewerFaces.set(v.who, { at: t, gone: 0, shirt: v.shirt, hair: v.hair }); }
+  for (const v of list) viewerFaces.get(v.who).hair = v.hair; // 코디를 바꾸면 바로
   for (const [who, f] of viewerFaces) {
     if (!live.has(who) && !f.gone) f.gone = t; // 나가면 쏙 내려간다
     if (f.gone && t - f.gone > FACE_MS) viewerFaces.delete(who);

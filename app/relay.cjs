@@ -154,7 +154,7 @@ function onGuest(id, addr, m) {
   if (m.path === '/leave') { answer(200); return gone(g); }
   if (m.path !== '/say') return answer(404);
   if (g.crew) share.crewSay(g.who, body);
-  else if (body.type === 'look') share.webLook(g.who, body.look);
+  else if (body.type === 'look') share.webLook(g.who, body.look, body.wear);
   else if (body.type === 'motto') { g.motto = share.clean(body.text, setup.mottoMaxChars); share.webBeat(g.who, g.motto); }
   else if (body.type === 'guestbook') { // 방명록은 하루 한 번
     const day = new Date().toDateString();
@@ -204,7 +204,7 @@ function join(id, addr, body, answer) {
   for (const o of [...guests.values()]) if (o.mark === mark) end(o, 'moved'); // 같은 브라우저의 앞 창은 닫는다
   const g = { id, addr, mark, who: null, motto: '', out: null, beat: null };
   const out = {
-    web: true, relay: true, destroyed: false, look: body.look,
+    web: true, relay: true, destroyed: false, look: body.look, wear: body.wear,
     write: (text) => { if (!out.destroyed) push({ id, m: JSON.parse(text) }); },
     destroy: () => { if (!out.destroyed) end(g, ''); },
   };

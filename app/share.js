@@ -65,6 +65,7 @@ function onPeer(m) {
   if (m.honor && m.honor !== p.honor && now() - p.joinedAt > 5000 && honorOf(m)) pushTicker(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand, true);
   Object.assign(p, { crew: m.crew === true, honor: m.honor || '', sessions: m.sessions, spot: m.spot, idle: m.idle || m.away, away: m.away, motto: m.motto || '', heard: now(),
     noPrank: m.noPrank === true, look: m.look, staff: m.staff || [], plan: m.plan || 0, waits: m.waits || 0, day: m.day || null });
+  dress(p, m.wear);
   if (m.hand && !p.hand) say(p, m.crew ? '결재 대기' : '동료 결재 대기', true); // 결재판에는 절대 안 뜬다
   p.hand = m.hand;
   if (moved && !(p.talkUntil > now())) { // 탕비실에서 말하는 동안은 그대로
@@ -353,11 +354,12 @@ function showShareState(s) {
   }
   if (typeof talkShow === 'function') talkShow(chatting());
   if (typeof fillCrew === 'function') fillCrew();
+  if (typeof player !== 'undefined') dress(player, s.wear);
   if (!sharePanel.hidden && document.activeElement?.closest?.('#share') == null) fillShare();
 }
 
 function toggleShare(open) {
-  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
+  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleWear', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
   sharePanel.hidden = !open;
   if (open) fillShare();
 }

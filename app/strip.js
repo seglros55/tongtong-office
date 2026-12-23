@@ -34,7 +34,7 @@ function setStrip(m) {
   }
   if (!was) {
     closeInfo();
-    toggleArcade(false); toggleFortune(false);
+    toyStop(); toggleArcade(false); toggleFortune(false); toggleWear(false);
     toggleSettings(false);
     stripSpots.clear();
   }

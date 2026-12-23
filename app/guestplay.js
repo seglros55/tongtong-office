@@ -64,6 +64,7 @@ const gcats = [gcat, gemperor, gsnowy]; // 방장 화면(cat.js)과 같은 차�
 const careAt = {}; // 무엇 → 마지막 때
 const CARE_GAP = { pet: 1500, snack: 4000, churu: 10000, bowl: 10000, call: 8000 };
 function onCat(m) {
+  if (m.toy) toyMove('', m.toy.x, m.toy.y).keep = 20000; else toys.delete(''); // 방장의 낚싯대. 멈춰 있으면 소식이 15초에 한 번 온다
   catMove(gcat, m);
   if (m.stock) Object.assign(larder, { bowl: m.stock.bowl, churu: m.stock.churu, parcelAt: m.stock.parcel >= 0 ? now() - m.stock.parcel : 0 });
   if (m.second) catMove(gemperor, m.second); else gemperor.on = false;
@@ -87,6 +88,7 @@ function catMove(c, m) {
   Object.assign(c, { on: true, pose: m.pose, speed: m.speed, host: m.host, meow: m.meow, end: m.dir, petUntil: m.pet ? t + m.pet : 0,
     meals: m.meals.map((k) => ({ kind: k.kind, x: k.x, y: k.y, at: (c.meals.find((o) => o.kind === k.kind && Math.abs(o.x - k.x) < 1) || { at: t }).at, eatAt: k.eat >= 0 ? t - k.eat : 0 })) });
   c.path = Math.hypot(c.x - at.x, c.y - at.y) > 8 ? [...walkRoute(c, at), ...path] : path.map((p) => ({ ...p }));
+  if (toys.size && m.speed === TOY_SPEED && Math.hypot(c.x - at.x, c.y - at.y) < 60) c.path = path.length ? path.map((p) => ({ ...p })) : [at]; // 깃털을 쫓는 동안은 돌아가지 않고 곧장
   if (c.host) c.path = [];
 }
 function stepCat(dt, t) { for (const c of gcats) if (c.on) stepOne(c, dt, t); }
@@ -170,6 +172,24 @@ function stopGame() {
   walkMe({ act: 'sofa', x: 0, y: 0 });
 }
 
+// ---- 고양이 낚싯대(toy.js) ----
+function takeToy() {
+  if (toyOn()) return putToy();
+  if (!gcats.some((c) => c.on)) return playSay(`${petWord(gcats)}가 아직 안 보여요`);
+  openSheet(''); // 판이 방을 가리지 않게
+  toyStart(playSay); news(me, careText('toy', gcats));
+}
+function putToy() {
+  if (toyStop() > 3000) honorAdd('care');
+  post({ type: 'toy', off: true });
+  playSay('낚싯대를 내려놓았어요');
+}
+function onToy(m) {
+  if (m.off) return toys.delete(m.who);
+  if (!toys.has(m.who) && staff.get(m.who)) news(m.who, careText('toy', gcats));
+  toyMove(m.who, m.x, m.y);
+}
+
 function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
 
 // ---- 책장: 방장이 보여주는 책만 온다. 글과 그림은 펼칠 때 받는다 ----
@@ -206,6 +226,7 @@ function onPlay(m) {
   if (m.type === 'desk') playSay(m.say === 'up' ? '방장이 책상을 비웠어요' : '지금은 빈 책상이 없어요. 누가 비우면 앉을 수 있어요');
   if (m.type === 'desks') onDesks(m);
   if (m.type === 'cat') onCat(m);
+  if (m.type === 'toy') onToy(m);
   if (m.type === 'books') onBooks(m.list);
   if (m.type === 'book') onBook(m);
 }
@@ -213,7 +234,7 @@ function playSay(text) { $('playMsg').textContent = text; if (text && $('playShe
 function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
-  playSay('');
+  playSay(''); toys.clear();
   lent.clear(); showSit();
   versusReset();
 }
@@ -233,6 +254,9 @@ function startPlay() {
   $('shelfBack').addEventListener('click', showShelf);
   const touch = matchMedia('(pointer: coarse)').matches;
   const at = (ev) => [(ev.offsetX / cv.clientWidth) * LW, (ev.offsetY / cv.clientHeight) * VIEW_H];
+  bindToy(at, () => false, putToy);
+  setInterval(() => { const m = !dark && toyMsg(); if (m) post({ type: 'toy', ...m }); }, 100);
+  $('toyBtn').addEventListener('click', takeToy);
   cv.addEventListener('mousemove', (ev) => { catHover = null; if (hover || dark) return; const k = thingAt(...at(ev), false); if (k && k.cat) catHover = k.cat; cv.style.cursor = k && !k.floor ? 'pointer' : ''; });
   cv.addEventListener('click', (ev) => {
     if (dark || personAt(ev)) return; // 사람을 누르면 쪽지 받을 사람 고르기(guest.js)
@@ -240,6 +264,7 @@ function startPlay() {
     if (!k) return;
     if (k.care) return careFor(k.care, k.cat);
     if (k.touch === 'arcade') return openSheet('arcadeSheet');
+    if (k.touch === 'toy') return takeToy();
     if (k.touch === 'fortune') { openFortune(); walkMe({ act: '', ...snapFloor(8, 134) }); } // 자판기 앞으로 걸어간다
     if (k.touch === 'shelf') { openSheet('shelfSheet'); showShelf(); } // 캐릭터도 책장으로 걸어간다
     if (k.touch === 'tower') careFor('call');

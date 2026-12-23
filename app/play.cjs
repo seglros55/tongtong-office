@@ -4,7 +4,7 @@
 
 const ACTS = new Set(['', 'shelf', 'coffee', 'window', 'sofa', 'game']);
 const CAT_GAP = { pet: 1500, snack: 4000, churu: 10000, bowl: 10000, call: 8000 };
-const POSES = new Set(['walk', 'sleep', 'pet', 'sit', 'poke', 'eat', 'lick']);
+const POSES = new Set(['walk', 'sleep', 'pet', 'sit', 'poke', 'eat', 'lick', 'play']);
 const MEALS = new Set(['bowl', 'churu', 'snack']);
 
 const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
@@ -42,6 +42,10 @@ function take(who, m) {
   }
   if (m.type === 'catdo') {
     if (Object.hasOwn(CAT_GAP, m.do) && !tooSoon(who, m.do, CAT_GAP[m.do])) api.send('share', { type: 'catdo', who, do: m.do, cat: m.cat === 2 || m.cat === 3 ? m.cat : 1 });
+    return true;
+  }
+  if (m.type === 'toy') { // 고양이 낚싯대의 깃털 자리
+    if (m.off === true || !tooSoon(who, 'toy', 250)) api.relay(m.off === true ? { type: 'toy', who, off: true } : { type: 'toy', who, x: num(m.x, 6, 314), y: num(m.y, 68, 174) }, who);
     return true;
   }
   if (m.type === 'rps') { if (!tooSoon(who, 'rps', 150)) versus.rps(who, m); return true; }
@@ -101,7 +105,7 @@ function cat(m) {
     meals: (Array.isArray(m.meals) ? m.meals : []).slice(0, 8).filter((k) => k && MEALS.has(k.kind)).map((k) => ({ kind: k.kind, ...pt(k), eat: num(k.eat, -1, 60000) })),
     pet: num(m.pet, 0, 10000), host: m.host === true, meow: m.meow === true,
   });
-  lastCat = { type: 'cat', ...one(m), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second, third: 둘째와 셋째(coat는 catart.js의 CAT_FUR)
+  lastCat = { type: 'cat', ...one(m), ...(m.toy && typeof m.toy === 'object' ? { toy: { x: num(m.toy.x, 6, 314), y: num(m.toy.y, 68, 174) } } : {}), stock: { bowl: num(m.stock && m.stock.bowl, 0, 99), churu: num(m.stock && m.stock.churu, 0, 99), parcel: num(m.stock && m.stock.parcel, -1, 120000) }, ...(m.second && typeof m.second === 'object' ? { second: one(m.second) } : {}), ...(m.third && typeof m.third === 'object' ? { third: one(m.third) } : {}) }; // second, third: 둘째와 셋째(coat는 catart.js의 CAT_FUR)
   api.broadcast(lastCat);
 }
 

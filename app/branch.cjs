@@ -128,7 +128,7 @@ async function enter(ws) {
 async function state(m) {
   if (!live) return;
   const s = share.readSettings();
-  const st = { type: 'state', staff: m.staff, spot: m.spot, hand: m.hand === true, idle: m.idle === true, away: Boolean(s.away), look: s.look };
+  const st = { type: 'state', staff: m.staff, spot: m.spot, hand: m.hand === true, idle: m.idle === true, away: Boolean(s.away), look: s.look, wear: s.wear };
   const text = JSON.stringify(st);
   if (text === last && Date.now() - lastAt < STATE_MS) return;
   last = text; lastAt = Date.now();

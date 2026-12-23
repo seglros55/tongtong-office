@@ -56,7 +56,7 @@ function catDuty(c) {
   const eating = c.meals.find((m) => m.eatAt); // 먹던 것은 마저 먹는다
   const meal = eating || c.meals.find((m) => m.kind === 'churu') || c.meals[0];
   if (meal) return { kind: 'meal', meal, speed: MEALS[meal.kind].speed };
-  if (c.aloof) return null;
+  if (c.aloof) return toyFor(c);
   const t = now();
   const keep = (kind, list) => {
     if (!list.length) return null;
@@ -69,7 +69,7 @@ function catDuty(c) {
   const sad = [...people.values(), ...hires.values()].filter((w) => w.sadAt && t - w.sadAt < cfg.cat.comfortSeconds * 1000 && !w.leaving && !w.idle);
   const duty = keep('hand', front ? [front, ...hands] : hands) || keep('sad', sad);
   if (!duty) catWatch = null;
-  return duty;
+  return duty || toyFor(c); // 볼일이 없으면 낚싯대(toy.js)
 }
 // 다 먹었으면 치우고 하트를 띄운다
 function catEat(c, meal) {
@@ -115,6 +115,7 @@ function catRoute(c, to) {
 }
 // 볼일 있는 곳 바로 옆. 오른쪽에 자리가 없으면 왼쪽
 function catBeside(duty) {
+  if (duty.kind === 'toy') return duty.to;
   if (duty.kind === 'meal') {
     const m = duty.meal, left = m.x >= 24;
     return { x: m.x + (left ? -11 : 11), y: m.y, dir: left ? 1 : -1 };
@@ -125,7 +126,7 @@ function catBeside(duty) {
 function catServe(c, duty, dt) {
   const to = catBeside(duty), what = duty.meal || duty.who, g = c.goal;
   if (!g || g.what !== what || g.kind !== duty.kind || Math.hypot(g.x - to.x, g.y - to.y) > 2) {
-    c.goal = { what, kind: duty.kind, ...to }; c.path = catRoute(c, to); c.spot = null;
+    c.goal = { what, kind: duty.kind, ...to }; c.path = duty.kind === 'toy' ? toyRoute(c, to) : catRoute(c, to); c.spot = null;
   }
   if (c.path.length) { catWalk(c, dt, duty.speed); if (c.path.length) return; }
   c.dir = to.dir;
@@ -209,7 +210,7 @@ function catStep(c) {
   if (t < c.petUntil || naming === c) return; // 쓰다듬는 중이거나 이름을 짓는 중
   const duty = catDuty(c);
   if (duty) return catServe(c, duty, dt);
-  if (c.goal) { c.goal = null; c.rush = false; c.path = []; c.spot = null; c.until = t + 2500; } // 볼일이 끝나면 잠깐 앉았다 간다
+  if (c.goal) { if (c.goal.kind === 'toy') c.petUntil = t + PET_MS; c.goal = null; c.rush = false; c.path = []; c.spot = null; c.until = t + 2500; } // 볼일이 끝나면 잠깐 앉았다 간다
   if (!c.path.length) {
     const taken = c.spot && c.spot.desk !== undefined && deskShown(c.spot.desk); // 여기에 책상이 놓이면 비켜 준다
     if (taken || t > c.until) catGo(c, t);
@@ -223,7 +224,7 @@ function catStep(c) {
 // 방의 그리기 순서(y)에 끼운다. 책상 위에 있으면 책상보다 나중에.
 function catPose(t, c = cat) {
   const g = c.goal, there = g && !c.path.length;
-  return t < c.petUntil ? 'pet' : there && g.kind === 'meal' ? (g.what.kind === 'churu' ? 'lick' : 'eat') : c.path.length ? 'walk' : c.spot ? c.spot.pose : 'sit';
+  return t < c.petUntil ? 'pet' : there && g.kind === 'meal' ? (g.what.kind === 'churu' ? 'lick' : 'eat') : there && g.kind === 'toy' ? 'play' : c.path.length ? 'walk' : c.spot ? c.spot.pose : 'sit';
 }
 function catItem(c) {
   catStep(c);

@@ -16,6 +16,8 @@ const FILES = {
   '/arcade.js': ['arcade.js', 'text/javascript; charset=utf-8'],
   '/books.js': ['books.js', 'text/javascript; charset=utf-8'],
   '/fortune.js': ['fortune.js', 'text/javascript; charset=utf-8'],
+  '/wear.js': ['wear.js', 'text/javascript; charset=utf-8'],
+  '/toy.js': ['toy.js', 'text/javascript; charset=utf-8'],
   '/library.js': ['library.js', 'text/javascript; charset=utf-8'],
   '/walk.js': ['walk.js', 'text/javascript; charset=utf-8'],
   '/catart.js': ['catart.js', 'text/javascript; charset=utf-8'],
@@ -113,7 +115,7 @@ function events(req, res, tk) {
   res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' });
   res.write(`data: ${JSON.stringify({ type: 'setup', ...setup })}\n\n`);
   const out = {
-    web: true, destroyed: false, look: tk.look,
+    web: true, destroyed: false, look: tk.look, wear: tk.wear,
     write: (text) => { if (!out.destroyed) res.write(`data: ${text.trim()}\n\n`); },
     destroy: () => { out.destroyed = true; res.end(); },
   };
@@ -154,7 +156,7 @@ function handle(req, res) {
       fails.delete(addr);
       if (banned.addrs.has(addr) || banned.marks.has(cookieOf(req))) return json(res, 403, { error: '방장이 이 링크로는 다시 들어오지 못하게 했어요.' });
       const token = crypto.randomBytes(16).toString('hex');
-      tokens.set(token, { name: share.clean(m.name, share.NAME_MAX) || '손님', who: null, motto: '', look: m.look, res: null, addr });
+      tokens.set(token, { name: share.clean(m.name, share.NAME_MAX) || '손님', who: null, motto: '', look: m.look, wear: m.wear, res: null, addr });
       res.setHeader('Set-Cookie', `office=${token}; HttpOnly; SameSite=Strict; Path=/`);
       json(res, 200, { ok: true });
     });
@@ -170,7 +172,7 @@ function handle(req, res) {
     if (!tk || !tk.who) return json(res, 401);
     return readBody(req, (m) => {
       if (!m) return json(res, 400);
-      if (m.type === 'look') { tk.look = m.look; share.webLook(tk.who, m.look); }
+      if (m.type === 'look') { tk.look = m.look; tk.wear = m.wear; share.webLook(tk.who, m.look, m.wear); }
       else if (m.type === 'motto') { tk.motto = share.clean(m.text, setup.mottoMaxChars); share.webBeat(tk.who, tk.motto); }
       else if (m.type === 'guestbook') { // 방명록은 입장 표 하나에 하루 한 번
         const day = new Date().toDateString();

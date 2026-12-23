@@ -50,6 +50,14 @@
   .sheet .cartridge { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; margin: 5px 0 0; padding: 5px 9px; border: 2px solid #2a2639; border-radius: 5px; background: #fffaf0; color: #2a2639; font: 700 12px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
   .cartridge small { margin-left: auto; color: #7a7290; font-weight: 400; }
   .sheet .cartridge:hover { background: #ffd23f; }
+  /* 캐릭터 코디(wear.js) */
+  .weartop { display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; } .weartop canvas, .wearitem canvas { position: static; background: #d8c8b0; } .weartop canvas { width: 70px; height: 120px; flex: none; image-rendering: pixelated; border: 2px solid #2a2639; border-radius: 5px; }
+  .wearside, .wearrow { display: flex; flex-wrap: wrap; gap: 6px; } #wearBody h4 { margin: 10px 0 4px; font-size: 11px; color: #7a7290; }
+  .sheet .weartext { padding: 5px 10px; border: 2px solid #2a2639; border-radius: 5px; background: #fffaf0; color: #2a2639; font: 700 12px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  .sheet .wearink { width: 28px; height: 28px; padding: 0; border: 2px solid #2a2639; border-radius: 50%; cursor: pointer; } .sheet .wearink.first { border-style: dashed; border-radius: 6px; }
+  .sheet .wearitem { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; box-sizing: border-box; padding: 4px 2px; border: 2px solid #2a2639; border-radius: 5px; background: #fffaf0; color: #2a2639; font: 600 10px Pretendard, 'Malgun Gothic', sans-serif; white-space: nowrap; cursor: pointer; }
+  .wearitem canvas { width: 28px; height: 48px; image-rendering: pixelated; }
+  .sheet .weartext.on, .sheet .wearitem.on { background: #ffd23f; } .sheet .wearink.on { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 4px #2a2639; }
   /* 운세 자판기(fortune.js) */
   #fortuneBody { text-align: center; }
   #fortuneBody p { margin: 6px 0; } #fortuneBody .fortunenote { color: #7a7290; font-size: 11px; }
@@ -166,7 +174,7 @@
     <button class="barbtn" data-sheet="vsSheet" title="가위바위보와 눈싸움">손님끼리</button>
     <button class="barbtn" data-sheet="noteSheet" title="쪽지와 장난, 박수">쪽지</button>
     <button class="barbtn" data-sheet="bookSheet" title="방장에게 한 줄 남기기">방명록</button>
-    <button class="barbtn" data-sheet="meSheet" title="남자와 여자, 오늘의 한마디, 칭호">내 캐릭터</button>
+    <button class="barbtn" data-sheet="meSheet" title="코디, 오늘의 한마디, 칭호">내 캐릭터</button>
     <button class="barbtn" id="popBtn" title="사무실만 작은 창으로 따로 띄워요">따로</button>
     <button class="barbtn" id="leaveBtn" title="나가기" aria-label="나가기">×</button>
   </div>
@@ -206,7 +214,7 @@
           <div class="row"><button class="play" id="sitBtn">🪑 책상에 앉기</button><button class="play" id="sitOff" hidden>책상 비우기</button></div>
           <div class="row" id="sitDoing" hidden></div>
           <div class="row pets"><button class="play" data-care="pet">🐱 치즈 고양이 쓰다듬기</button><button class="play" data-care="pet" data-cat="2">🐱 황제 쓰다듬기</button><button class="play" data-care="pet" data-cat="3">🐱 하얀 고양이 쓰다듬기</button><button class="play" data-care="call">모두 모여!</button></div>
-          <div class="row"><button class="play" data-care="bowl">🍚 밥</button><button class="play" data-care="churu">츄르</button><button class="play" data-care="snack">🐟 간식</button></div>
+          <div class="row"><button class="play" data-care="bowl">🍚 밥</button><button class="play" data-care="churu">츄르</button><button class="play" data-care="snack">🐟 간식</button><button class="play" id="toyBtn">🪶 낚싯대로 놀아 주기</button></div>
           <p class="note" id="playMsg"></p>
           <div class="row"><button class="play" id="arcadeBtn">🕹️ 통통 오락실</button><button class="play" id="fortuneBtn">🔮 오늘의 운세</button></div>
         </div>
@@ -214,6 +222,10 @@
       <div class="sheet panel" id="arcadeSheet" hidden>
         <div class="top"><b>통통 오락실</b><button class="close" title="닫기">×</button></div>
         <div class="body" id="arcadeBody"></div>
+      </div>
+      <div class="sheet panel" id="wearSheet" hidden>
+        <div class="top"><b>캐릭터 코디</b><button class="close" title="닫기">×</button></div>
+        <div class="body" id="wearBody"></div>
       </div>
       <div class="sheet panel" id="fortuneSheet" hidden>
         <div class="top"><b>운세 자판기</b><button class="close" title="닫기">×</button></div>
@@ -254,7 +266,7 @@
       <div class="sheet panel" id="meSheet" hidden>
         <div class="top"><b>내 캐릭터</b><button class="close" title="닫기">×</button></div>
         <div class="body">
-          <div class="row"><button class="play" data-look="m">남자</button><button class="play" data-look="f">여자</button></div>
+          <div class="row"><button class="play" id="wearBtn">👕 코디하기</button></div>
           <label for="motto">오늘의 한마디(이름표에는 앞부분만)</label>
           <div class="row"><input id="motto" maxlength="100" placeholder="오늘의 한마디"><button id="mottoBtn">붙이기</button></div>
           <p class="note">칭호는 이름 앞에 붙어요. 잠긴 칭호를 누르면 얻는 법이 나와요.</p>
@@ -272,6 +284,8 @@
 <script src="arcade.js"></script>
 <script src="books.js"></script>
 <script src="fortune.js"></script>
+<script src="wear.js"></script>
+<script src="toy.js"></script>
 <script src="walk.js"></script>
 <script src="catart.js"></script>
 <script src="fun.js"></script>

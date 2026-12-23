@@ -7,7 +7,7 @@ const TOUCH_TUNES = {
   tree: [[1047, 0], [1319, 0.08], [1568, 0.16]], plant: [[659, 0], [784, 0.1], [988, 0.2]], window: [[1568, 0], [1319, 0.08], [1047, 0.16], [784, 0.24]],
   shelf: [[523, 0], [659, 0.1]], coffee: [[330, 0], [392, 0.12], [440, 0.24]], shredder: [[147, 0], [139, 0.08], [147, 0.16]],
   fishBite: [[1175, 0], [1568, 0.07]], fishGet: [[659, 0], [784, 0.08], [1047, 0.16]], fishNew: [[659, 0], [784, 0.08], [1047, 0.16], [1319, 0.26], [1568, 0.36]], // 어항 낚시(fishing.js)
-  fortune: [[262, 0], [330, 0.1], [262, 0.2], [1047, 0.5], [1319, 0.6]], cork: [[988, 0], [1319, 0.07]], board: [[880, 0], [932, 0.1]], term: [[1175, 0], [880, 0.05], [1397, 0.1]], tower: [[1760, 0], [2093, 0.1]], tank: [[523, 0], [784, 0.07], [659, 0.14], [1047, 0.22]], lights: [[1047, 0], [1175, 0.08], [1319, 0.16], [1568, 0.24]],
+  toy: [[880, 0], [1175, 0.07], [1568, 0.14]], fortune: [[262, 0], [330, 0.1], [262, 0.2], [1047, 0.5], [1319, 0.6]], cork: [[988, 0], [1319, 0.07]], board: [[880, 0], [932, 0.1]], term: [[1175, 0], [880, 0.05], [1397, 0.1]], tower: [[1760, 0], [2093, 0.1]], tank: [[523, 0], [784, 0.07], [659, 0.14], [1047, 0.22]], lights: [[1047, 0], [1175, 0.08], [1319, 0.16], [1568, 0.24]],
 };
 function touchTune(id) {
   if (muted || window.hiddenByKey) return;
@@ -29,14 +29,19 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); }
   arcadePanel.hidden = !open;
   seatPlayer();
+}
+// 고양이 낚싯대(toy.js)
+function putToy() {
+  if (toyStop() > 3000) honorCare();
+  toastNote('낚싯대를 내려놓았어요');
 }
 // 운세 자판기(fortune.js)
 const fortunePanel = document.getElementById('fortune');
 function toggleFortune(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
   fortunePanel.hidden = !open;
 }
 document.getElementById('fortuneClose').addEventListener('click', () => toggleFortune(false));
@@ -47,6 +52,7 @@ function seatPlayer() {
   const want = gameOpen || !arcadePanel.hidden, here = player && !player.leaving;
   if (want && !here) {
     player = player || Object.assign(makeWalker(`me-${myName()}`, PLACES.door.x, PLACES.door.y), { sid: 'player', guest: true, title: '나', desk: null, honor: honorOn });
+    dress(player, shareState.wear);
     player.leaving = false;
     player.path = walkRoute(player, guestSeat(0));
   }
@@ -81,5 +87,6 @@ cv.addEventListener('click', (ev) => {
   if (id === 'lp') nextRecord();
   if (id === 'arcade') toggleArcade(true);
   if (id === 'fortune') toggleFortune(true);
+  if (id === 'toy') { toyStart(toastNote); pushTicker(myName(), careText('toy', cats), C.hand, true); }
   if (id === 'shelf') toggleShelf(true);
 }, true);

@@ -3,7 +3,7 @@
 'use strict';
 
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d'); // wear.js가 작은 그림을 그릴 때 잠깐 바꾼다
 const VIEW_H = LH; // 방장 창처럼 아래 띠(최근 소식)까지
 let cfg = { skyHours: {} }; // room.js가 하늘 시각을 읽는다
 let setup = { viewerFacesMax: 5, cheerGapSeconds: 5, guestbookMaxChars: 60, talkMaxChars: 100, talkShowChars: 40, talkGapSeconds: 1, noteMaxChars: 80, mottoMaxChars: 100, mottoShowChars: 12, talkSeconds: 60, prankMaxChars: 12, prankGapSeconds: 30, stickySeconds: 600, coffeeBoostSeconds: 60 };
@@ -29,16 +29,23 @@ const talkInput = $('talk'); // 「따로 띄우기」로 다른 문서에 가 �
 function now() { return Date.now(); }
 
 // ---- 내 캐릭터(남자, 여자). 이 브라우저가 기억한다 ----
-let myLook = 'm';
-try { if (localStorage.getItem('officeLook') === 'f') myLook = 'f'; } catch {}
+let myLook = 'm', myWear = '', wearWait = 0;
+try { if (localStorage.getItem('officeLook') === 'f') myLook = 'f'; myWear = wearOf(localStorage.getItem('officeWear')); } catch {}
 function showLook() { document.querySelectorAll('[data-look]').forEach((b) => { const on = b.dataset.look === myLook; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 document.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.look === myLook) return;
-  myLook = b.dataset.look;
-  try { localStorage.setItem('officeLook', myLook); } catch {}
-  showLook();
-  if (staff.get(me)) post({ type: 'look', look: myLook });
+  setMine(b.dataset.look, myWear);
 }));
+function setMine(look, wear) {
+  myLook = look; myWear = wear;
+  try { localStorage.setItem('officeLook', look); localStorage.setItem('officeWear', wear); } catch {}
+  showLook();
+  const w = staff.get(me);
+  if (!w) return;
+  w.look = look; dress(w, wear); // 내 화면에서는 바로, 보내는 것은 고르기를 잠깐 멈추면
+  clearTimeout(wearWait); wearWait = setTimeout(() => post({ type: 'look', look: myLook, wear: myWear }), 300);
+}
+$('wearBtn').addEventListener('click', () => { openSheet('wearSheet'); const w = walker(me); fillWear($('wearBody'), { plain: { shirt: w.shirt, hair: w.hair }, look: myLook, wear: myWear, set: setMine }); });
 
 // ---- 위쪽 띠의 단추와 판: 방장 창처럼 누르면 방 위에 뜨고 한 번에 하나만 ----
 const sheets = [...document.querySelectorAll('.panel')], sheetBtns = [...document.querySelectorAll('[data-sheet]')];
@@ -79,7 +86,7 @@ async function join() {
   const name = $('name').value.trim();
   if (!name) { $('name').focus(); return; }
   try { localStorage.setItem('officeName', name); } catch {}
-  const res = await call('/join', { name, look: myLook, key: KEY, ...(RELAY ? { mark: browserMark() } : {}) });
+  const res = await call('/join', { name, look: myLook, wear: myWear, key: KEY, ...(RELAY ? { mark: browserMark() } : {}) });
   if (RELAY && !res && dark) return; // 불이 켜지면 저절로 들어간다
   if (!res) { $('joinMsg').textContent = '방장 컴퓨터에 닿지 못했어요'; return; }
   const body = await res.json().catch(() => ({}));
@@ -223,6 +230,7 @@ function onState(m) {
   if (swap) { w.play = play; w.roam = play ? { act: 'game' } : null; w.arrive = play ? ACTS.game.text : ''; } // 방장이 소파에서 게임한다
   if (m.honor && m.honor !== w.honor && now() - w.joined > 5000 && honorOf(m)) news(m.who, `칭호 ${honorGet(honorOf(m))} 달았어요`, C.hand);
   Object.assign(w, { crew: m.crew === true, honor: m.honor || '', noPrank: m.noPrank === true, guest: !m.sessions, spot: m.spot || 'desk', hand: m.hand === true, idle: m.idle === true, away: m.away === true, motto: m.motto || '', look: m.look, heard: now() });
+  dress(w, m.wear);
   if (w.hand && !w.handShown) { w.handShown = true; say(w, '결재 대기'); } // 결재 내용은 오지 않는다. 말풍선만.
   if (!w.hand) w.handShown = false;
   if (before !== `${w.guest}|${w.spot}|${w.away}` || swap || !w.placed) { w.placed = true; seatAll(); }
@@ -321,7 +329,7 @@ function draw(t) {
   for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? hostSign : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
-  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
+  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
   DESKS.forEach((d, i) => {
     const o = owners.get(i);
     if (!o) return;
@@ -336,6 +344,7 @@ function draw(t) {
   drawStickies(t);
   drawFun(t, staff.values());
   if (hover && staff.get(hover.who) === hover && !hover.bubble) hoverTag(hover);
+  drawToys(t, (who) => who || (host && host.who) || '방장');
   drawTouchWords(t);
   drawTankView(t); // 어항 가까이 보기(petcare.js)
   drawNews(newsList, '방에서 생긴 일이 여기에 나와요');

@@ -76,8 +76,38 @@ function honorCare() { const t = Date.now(); if (t - caredAt >= 1500) { caredAt 
 function honorMet(who) { if (honorCount.met.length < 5 && !honorCount.met.includes(who)) { honorCount.met.push(who); saveHonors(); } }
 setInterval(() => { if (cfg) { honorDay(); checkHonors(); } }, 1000);
 
+// 캐릭터 코디(wear.js): 「나」는 손님 화면과 게임할 때의 모습이고, 직원은 세션마다 따로 고른다
+const wearPanel = document.getElementById('wear');
+function plainOf(w) { return w.plain || { shirt: w.shirt, hair: w.hair }; }
+function fillWardrobe(sid) {
+  const p = people.get(sid), tabs = document.getElementById('wearWho');
+  const tab = (name, id) => { const b = el('button', `weartext${id === (p ? sid : '') ? ' on' : ''}`, name); b.type = 'button'; b.addEventListener('click', () => fillWardrobe(id)); return b; };
+  tabs.replaceChildren(tab('나', ''), ...[...people.values()].filter((w) => !w.leaving).map((w) => tab(nameOf(w), w.sid)));
+  document.getElementById('wearNote').textContent = p ? '이 직원이 일하는 동안 이 모습이에요. 새 세션은 새 모습으로 와요.' : '손님 화면과 게임기 앞에서 내가 이 모습으로 보여요.';
+  const mine = { plain: plainOf(makeWalker(`peer-${myName()}`, 0, 0)), look: shareState.look, wear: shareState.wear, set: (look, wear) => {
+    Object.assign(shareState, { look, wear }); dress(player, wear); // 저장이 돌아오기 전에도 바로
+    window.office.shareSave({ look, wear });
+    if (cfg && chatting()) window.office.shareMine(myState());
+  } };
+  const staff = p && { plain: plainOf(p), look: lookOf(p), wear: p.wear, set: (look, wear) => {
+    if (look !== lookOf(p)) setStaffLook(p, look);
+    dress(p, wear);
+    delete staffWear[sid];
+    staffWear = Object.fromEntries([...Object.entries(staffWear), [sid, wear]].slice(-300));
+    localStorage.setItem('staffWear', JSON.stringify(staffWear));
+  } };
+  fillWear(document.getElementById('wearBody'), staff || mine);
+}
+function toggleWear(open, sid = '') {
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleArcade(false); toggleFortune(false); fillWardrobe(sid); }
+  wearPanel.hidden = !open;
+}
+document.getElementById('wearBtn').addEventListener('click', () => toggleWear(true));
+document.getElementById('wearClose').addEventListener('click', () => toggleWear(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !wearPanel.hidden) toggleWear(false); });
+
 function toggleSettings(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleFortune(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleFortune(false); toggleWear(false); toggleShelf(false); viewCard.hidden = true; closeInfo(); }
   if (open === !setPanel.hidden) return;
   if (!open && setPanel.contains(document.activeElement)) document.activeElement.blur(); // 쓰던 이름도 저장된다
   setPanel.hidden = !open;

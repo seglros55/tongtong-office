@@ -120,5 +120,5 @@ function drawVisitor(w, t, seated) {
   const like = act === 'shelf' ? { spot: 'shelf' } : act === 'coffee' ? { spot: 'coffee', coffeeUntil: 1 } : null;
   drawWalker(like ? Object.assign(Object.create(w), like) : w, t, seated);
   if (act === 'game') { const x = Math.round(w.x), y = Math.round(w.y), press = Math.floor(t / 180) % 2; rect(x - 4, y - 9, 8, 3, C.metalDark); rect(x - 3 + press, y - 8, 1, 1, C.bad); rect(x + 2 - press, y - 8, 1, 1, C.hand); } // 조종기
-  if (act === 'window') { const x = Math.round(w.x), y = Math.round(w.y); rect(x - 3, y - 18, 6, 6, w.hair); if (w.look === 'f') rect(x - 4, y - 17, 8, 8, w.hair); } // 창을 보는 뒤통수
+  if (act === 'window') { const x = Math.round(w.x), y = Math.round(w.y); rect(x - 3, y - 18, 6, 6, w.hair); if (w.look === 'f') rect(x - 4, y - 17, 8, 8, w.hair); drawWear(w, (dx, dy, ww, hh, c) => rect(x + dx, y + dy, ww, hh, c), true); } // 창을 보는 뒤통수
 }

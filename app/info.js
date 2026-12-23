@@ -69,22 +69,30 @@ function fillInfo() {
 }
 
 // 직원마다 고른 남녀(세션 id → 'm' 또는 'f'). 안 고른 직원은 공유 판의 「내 캐릭터」를 따른다
+let staffWear = {}; // 세션 id → 코디
+try { staffWear = JSON.parse(localStorage.getItem('staffWear')) || {}; } catch {}
 let staffLook = {};
 try { staffLook = JSON.parse(localStorage.getItem('staffLook')) || {}; } catch {}
 function lookOf(p) { return (p.look || shareState.look) === 'f' ? 'f' : 'm'; }
+function setStaffLook(p, look) {
+  p.look = look;
+  delete staffLook[p.sid]; // 다시 넣어 맨 뒤로. 오래된 것부터 버린다
+  staffLook = Object.fromEntries([...Object.entries(staffLook), [p.sid, look]].slice(-300));
+  localStorage.setItem('staffLook', JSON.stringify(staffLook));
+}
 function lookBtns(p) {
   const box = el('span', 'looks');
   for (const [look, name] of [['m', '남자'], ['f', '여자']]) {
     const b = el('button', `mini${lookOf(p) === look ? ' on' : ''}`, name);
     b.addEventListener('click', () => {
-      p.look = look;
-      delete staffLook[p.sid]; // 다시 넣어 맨 뒤로. 오래된 것부터 버린다
-      staffLook = Object.fromEntries([...Object.entries(staffLook), [p.sid, look]].slice(-300));
-      localStorage.setItem('staffLook', JSON.stringify(staffLook));
+      setStaffLook(p, look);
       showActs(p);
     });
     box.append(b);
   }
+  const more = el('button', 'mini', '코디');
+  more.addEventListener('click', () => { closeInfo(); toggleWear(true, p.sid); });
+  box.append(more);
   return box;
 }
 

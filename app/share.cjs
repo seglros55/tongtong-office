@@ -93,6 +93,7 @@ function reader(sock, onMsg) {
 const DAY_SPOTS = ['shelf', 'term', 'desk', 'other'];
 const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 function lookOf(v) { return v === 'f' ? 'f' : 'm'; }
+function wearOf(v) { return typeof v === 'string' && /^[0-9a-z]{5}$/.test(v) ? v : ''; } // 코디(wear.js)
 function stateOf(who, m) {
   const staff = (Array.isArray(m.staff) ? m.staff : []).slice(0, 8)
     .map((s) => ({ spot: s && SPOTS.has(s.spot) ? s.spot : 'desk', hires: int(s && s.hires, 9) }));
@@ -106,7 +107,7 @@ function stateOf(who, m) {
     hand: m.hand === true, idle: m.idle === true, away: m.away === true,
     motto: clean(m.motto, cfg.mottoMaxChars),
     noPrank: m.noPrank === true, // 장난 받지 않기
-    look: lookOf(m.look), // 남녀 캐릭터
+    look: lookOf(m.look), wear: wearOf(m.wear), // 남녀 캐릭터와 코디
     honor: typeof m.honor === 'string' && /^[a-z]{1,10}$/.test(m.honor) ? m.honor : '', // 손님 칭호(fun.js의 HONORS)
     game: m.game === true, // 게임기 TV로 게임 중
   };
@@ -145,7 +146,7 @@ function status() {
   const s = readSettings();
   return {
     on, role: s.role === 'guest' && cfg.appGuest ? 'guest' : 'host', appGuest: Boolean(cfg.appGuest), name: s.name || '', host: s.host || '', hasPassword: Boolean(s.password),
-    away: Boolean(s.away), noPrank: Boolean(s.noPrank), look: lookOf(s.look), motto: s.mottoDay === today() ? s.motto || '' : '', hidden: s.hidden || [], connected: on && (server ? true : Boolean(guestSock && guestSock.authed)),
+    away: Boolean(s.away), noPrank: Boolean(s.noPrank), look: lookOf(s.look), wear: wearOf(s.wear), motto: s.mottoDay === today() ? s.motto || '' : '', hidden: s.hidden || [], connected: on && (server ? true : Boolean(guestSock && guestSock.authed)),
     guests: clients.size, addresses: myAddresses(), port: cfg.port, error: lastError,
     webWanted: Boolean(s.web), ...web.status(), crew: [...crew.keys()], ...branch.status(),
   };
@@ -337,13 +338,13 @@ function webJoin(want, out) {
 function webBeat(who, motto) {
   const out = clients.get(who);
   if (!out || !out.web) return;
-  const st = stateOf(who, { motto, look: out.look, honor: out.honor });
+  const st = stateOf(who, { motto, look: out.look, wear: out.wear, honor: out.honor });
   lastState.set(who, st);
   relay(st, who);
   line(out, st); // 자기 모습도 같은 방에 그린다
 }
 // 손님이 캐릭터를 바꿈. 들어올 때 고른 것은 out.look에 실려 온다
-function webLook(who, look) { const out = clients.get(who), st = lastState.get(who); if (out && out.web) { out.look = lookOf(look); webBeat(who, st ? st.motto : ''); } }
+function webLook(who, look, wear) { const out = clients.get(who), st = lastState.get(who); if (out && out.web) { out.look = lookOf(look); out.wear = wearOf(wear); webBeat(who, st ? st.motto : ''); } }
 function webLeave(who, out) {
   if (clients.get(who) !== out) return;
   clients.delete(who);
@@ -367,7 +368,7 @@ function crewSay(who, m) {
   if (m.type === 'past') return mergeChat(m.list);
   if (m.type === 'talk' || m.type === 'emote') return hostSaid(who, m);
   if (m.type !== 'state') return;
-  const st = { ...stateOf(who, { staff: m.staff, spot: m.spot, hand: m.hand, idle: m.idle, away: m.away, look: m.look, noPrank: true }), crew: true };
+  const st = { ...stateOf(who, { staff: m.staff, spot: m.spot, hand: m.hand, idle: m.idle, away: m.away, look: m.look, wear: m.wear, noPrank: true }), crew: true };
   if (st.sessions) { lastState.set(who, st); relay(st); } else crewHome(who); // 일하는 클로드가 없으면 퇴근
 }
 function crewHome(who) { if (lastState.delete(who)) relay({ type: 'gone', who }); }
@@ -506,6 +507,7 @@ function save(input) {
   if (typeof input.autoOpen === 'boolean') s.autoOpen = input.autoOpen; // 사무실을 켜면 문도 연다(relay.cjs)
   if (typeof input.noPrank === 'boolean') s.noPrank = input.noPrank; // 장난 받지 않기
   if ('look' in input) s.look = lookOf(input.look); // 내 캐릭터
+  if ('wear' in input) s.wear = wearOf(input.wear);
   if ('motto' in input) { s.motto = clean(input.motto, cfg.mottoMaxChars); s.mottoDay = today(); } // 자정이 지나면 지워진다
   if (typeof input.web === 'boolean') { // 휴대폰으로 초대(방장일 때만 켜진다)
     s.web = input.web;
@@ -523,8 +525,8 @@ function mine(m) {
   const s = readSettings();
   const motto = s.mottoDay === today() ? s.motto : '';
   const noPrank = Boolean(s.noPrank);
-  if (server) { const st = stateOf(s.name || '방장', { ...m, motto, noPrank, look: s.look }); lastState.set(st.who, st); broadcast(st); }
-  else if (guestSock && guestSock.authed) line(guestSock, stateOf(guestSock.who, { ...m, motto, noPrank, look: s.look }));
+  if (server) { const st = stateOf(s.name || '방장', { ...m, motto, noPrank, look: s.look, wear: s.wear }); lastState.set(st.who, st); broadcast(st); }
+  else if (guestSock && guestSock.authed) line(guestSock, stateOf(guestSock.who, { ...m, motto, noPrank, look: s.look, wear: s.wear }));
 }
 
 // 내가 친 담소(한마디, 이모지, 쪽지)

@@ -35,7 +35,7 @@ function isDog(c) { return Boolean(CAT_FUR[c.coat].dog); }
 function petWord(list) { return list.every(isDog) ? '강아지' : list.some(isDog) ? '동물 친구' : '고양이'; }
 function careText(what, list) {
   const w = petWord(list);
-  return { pet: `${w}를 쓰다듬었어요`, bowl: `${w} 밥을 담았어요`, churu: `${w}에게 츄르를 내밀었어요`, snack: `${w}에게 간식을 줬어요`, call: `${w}들을 불러 모았어요`, order: `${w} 밥을 주문했어요` }[what];
+  return { pet: `${w}를 쓰다듬었어요`, bowl: `${w} 밥을 담았어요`, churu: `${w}에게 츄르를 내밀었어요`, snack: `${w}에게 간식을 줬어요`, call: `${w}들을 불러 모았어요`, toy: `낚싯대로 ${w}들과 놀아요`, order: `${w} 밥을 주문했어요` }[what];
 }
 // 얼굴은 늘 앞을 본다
 const CAT_HEAD = [
@@ -223,6 +223,7 @@ function towerY(x, y) { return onTower(x, y) ? TOWER.y + 0.5 : y; }
 
 // 한 마리. 발 기준 (x, y). pose: walk, sleep, pet, sit, poke, eat, lick. edge: 모양 그대로 테두리 색으로만
 function drawCatAt(x, y, dir, pose, t, coat = 'orange', edge = false) {
+  if (pose === 'play') { y -= Math.round(Math.abs(Math.sin(t / 210 + x)) * 6); pose = 'poke'; } // 깃털을 잡으려고 폴짝(toy.js)
   CAT_INK = CAT_FUR[coat]; CAT_EDGE = edge;
   const dog = CAT_INK.dog, art = CAT_ARTS[CAT_INK.art], low = CAT_INK.low || 0; // low: 다리가 짧다
   const f = Math.floor(t / 140) % 2, slow = Math.floor(t / 600) % 2, wag = Math.floor(t / 170) % 2;

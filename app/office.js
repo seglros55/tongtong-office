@@ -32,6 +32,7 @@ function deskShown(k) {
 const cv = document.getElementById('c');
 let ctx = cv.getContext('2d'); // settings.js가 작은 그림을 그릴 때 잠깐 바꾼다
 let S = 2, cfg = null;
+bindToy((ev) => [ev.offsetX / S, ev.offsetY / S], (ev) => personAt(ev.offsetX, ev.offsetY), () => putToy()); // 고양이 낚싯대. 다른 누르기보다 먼저 받게 여기서
 let D = 2; // 그림 배율(크게 보기면 커진다). 누른 자리는 화면 단위라 S로 나눈다.
 
 const people = new Map(); // sid → 직원
@@ -51,6 +52,7 @@ function person(e) {
   let p = people.get(e.sid);
   if (!p) {
     p = Object.assign(makeWalker(e.sid, PLACES.door.x, PLACES.door.y), { sid: e.sid, proj: e.proj || '세션', desk: null, spot: 'desk', first: e.t, last: e.t, doing: '', hand: false, idle: true, coffeeUntil: 0, look: staffLook[e.sid] || '' });
+    dress(p, staffWear[e.sid]);
     people.set(e.sid, p);
     if (typeof scheduleTitles === 'function') scheduleTitles();
   }
@@ -687,7 +689,7 @@ function draw() {
   for (const p of people.values()) items.push({ y: p.y, f: () => drawWalker(p, t, seat(p)) });
   for (const h of hires.values()) items.push({ y: h.y, f: () => drawWalker(h, t, false) });
   if (typeof peerItems === 'function') items.push(...peerItems(t));
-  items.push({ y: 84, f: () => drawLectern(t) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TV.y, f: () => drawTv(t, peerList.some((p) => p.guest && p.roam && p.roam.act === 'game')) });
+  items.push({ y: 84, f: () => drawLectern(t) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TV.y, f: () => drawTv(t, peerList.some((p) => p.guest && p.roam && p.roam.act === 'game')) });
   items.push(...cats.map(catItem), ...catThings()); // 고양이와 밥그릇(cat.js)
   items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
   if (typeof drawPeerMarks === 'function') drawPeerMarks(t);
@@ -696,6 +698,7 @@ function draw() {
   drawBolts(t);
   if (typeof drawPlanes === 'function') drawPlanes(t);
   for (const w of [...people.values(), ...hires.values(), ...peerList]) drawBubble(w, t);
+  drawToys(t, (who) => who);
   if (typeof drawTalk === 'function') drawTalk(t);
   if (typeof drawPranks === 'function') drawPranks(t);
   if (typeof drawGuests === 'function') drawGuests(t);
