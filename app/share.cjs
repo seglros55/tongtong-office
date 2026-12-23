@@ -31,7 +31,6 @@ const stickies = new Map(); // 붙은 사람 → 포스트잇(메모리에만, s
 const lastCheer = new Map(); // 박수 친 사람 → 마지막 때(cheerGapSeconds에 한 번)
 let demo = false; // 시연 모드는 방명록 파일에 쓰지 않는다
 let memBook = []; // 시연 모드 방명록(메모리에만)
-const CHAT_SEND = 100; // 들어온 손님에게 보여 줄 지난 채팅 줄 수
 let chat = []; // 채팅 기록 { who, text, at }. at이 줄 번호를 겸한다
 function today() { return new Date().toDateString(); }
 
@@ -177,7 +176,7 @@ function hostSaid(who, m) {
   if (msg.type === 'talk') addChat(msg);
 }
 
-// ---- 채팅 기록: 탕비실 한마디를 방장 컴퓨터 chatFile에 최근 chatMax줄까지 둔다. chatKeepDays가 0이면 날짜로는 지우지 않는다 ----
+// ---- 채팅 기록: 탕비실 한마디를 방장 컴퓨터 chatFile에 최근 chatMax줄까지 둔다. chatKeepDays가 0이면 날짜로는 지우지 않는다. 지난 줄은 방장만 보고, 손님에게는 들어와 있는 동안의 새 줄만 간다 ----
 function chatPath() { return cfg.chatFile.replace(/^~/, os.homedir()); }
 function freshChat(list) {
   const from = cfg.chatKeepDays > 0 ? Date.now() - cfg.chatKeepDays * 86400000 : 0;
@@ -309,7 +308,6 @@ function webJoin(want, out) {
   const who = uniqueName(want);
   clients.set(who, out);
   line(out, { type: 'welcome', who });
-  line(out, { type: 'chatlog', days: cfg.chatKeepDays, list: readChat().slice(-CHAT_SEND) });
   line(out, { type: 'books', list: books.shown() });
   for (const st of lastState.values()) line(out, st);
   for (const n of heldNotes(who)) line(out, { type: 'note', from: n.from, to: n.to, text: n.text });

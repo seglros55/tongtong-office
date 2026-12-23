@@ -136,6 +136,7 @@ function openRelay() {
     clearInterval(relayPing);
     for (const f of asks.values()) f(null);
     asks.clear();
+    clearChat();
     $('roomMsg').textContent = $('joinMsg').textContent = '다시 붙는 중이에요';
     relayTimer = setTimeout(openRelay, Math.min(30000, 1000 * 2 ** Math.min(relayTries++, 5)) + Math.random() * 1000);
   };
@@ -160,7 +161,7 @@ function setDark(on) {
   for (const f of asks.values()) f(null);
   asks.clear();
   if (pop) pop.close();
-  staff.clear(); stickies.clear(); newsList = []; playReset();
+  staff.clear(); stickies.clear(); newsList = []; clearChat(); playReset();
   $('join').hidden = true; $('room').hidden = false;
 }
 function showForm(msg) { $('room').hidden = true; $('join').hidden = false; $('joinMsg').textContent = msg; }
@@ -171,13 +172,14 @@ function connect() {
   stream.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
   stream.onerror = () => {
     if (stream.readyState === EventSource.CLOSED) { showJoin('연결이 끊겼어요. 다시 들어와 주세요.'); return; }
+    clearChat();
     $('roomMsg').textContent = '다시 붙는 중이에요';
   };
 }
 
 function showJoin(msg) {
   if (stream) { const s = stream; stream = null; s.close(); } // 먼저 비워야 다시 붙지 않는다
-  clearInterval(relayPing); clearTimeout(relayTimer);
+  clearInterval(relayPing); clearTimeout(relayTimer); clearChat();
   for (const w of staff.values()) w.leaving = true;
   $('room').hidden = true; $('join').hidden = false;
   $('joinMsg').textContent = msg || '';
@@ -185,14 +187,14 @@ function showJoin(msg) {
 
 function onMsg(m) {
   if (m.type === 'setup') { cfg = { skyHours: m.skyHours || {} }; useTheme(m.theme); setup = { ...setup, ...m }; talkInput.maxLength = setup.talkMaxChars; $('motto').maxLength = setup.mottoMaxChars; $('bookText').maxLength = setup.guestbookMaxChars; return; }
-  if (m.type === 'welcome') { me = m.who; $('join').hidden = true; $('room').hidden = false; $('roomMsg').textContent = ''; newsList = []; enteredAt = now(); openSheet(wide.matches || flat.matches ? '' : 'chatSheet'); playReset(); honorCome(); return; }
+  if (m.type === 'welcome') { me = m.who; $('join').hidden = true; $('room').hidden = false; $('roomMsg').textContent = ''; newsList = []; clearChat(); enteredAt = now(); openSheet(wide.matches || flat.matches ? '' : 'chatSheet'); playReset(); honorCome(); return; }
   if (m.type === 'full') return showJoin('방이 다 찼어요');
   if (m.type === 'bye') return showJoin('방장이 링크를 끊었어요');
   if (m.type === 'moved') return showJoin('다른 창에서 들어와서 여기는 닫았어요');
   if (m.type === 'kicked') return showJoin('방장이 내보냈어요');
   if (m.type === 'state') return onState(m);
   if (m.type === 'gone') { const w = staff.get(m.who); if (w && !w.leaving) { w.leaving = true; news(m.who, '나갔어요'); } fillNoteTo(); return; }
-  if (m.type === 'chatlog' || m.type === 'chat' || m.type === 'chatdel') return onChat(m);
+  if (m.type === 'chat' || m.type === 'chatdel') return onChat(m);
   if (m.type === 'talk') { const w = staff.get(m.who); if (w) { sayLong(w, m.text); news(m.who, '탕비실에서 한마디'); } return; }
   if (m.type === 'emote') { const w = staff.get(m.who); if (w) emote(w, m.emote); return; }
   if (m.type === 'note') return addNote(m.reply ? `${m.from}의 답장` : m.from, m.text);
@@ -403,13 +405,13 @@ function sendTalk() {
 $('talkBtn').addEventListener('click', sendTalk);
 talkInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) sendTalk(); });
 
-// ---- 채팅 기록: 방장 컴퓨터에 남은 것을 들어올 때 받고, 새 줄은 하나씩 받는다 ----
+// ---- 채팅: 들어와 있는 동안의 새 줄만 받는다. 연결이 끊기면 비우고, 지난 줄은 방장만 본다 ----
 let chat = [];
+function clearChat() { unread = 0; showBar(); onChat({ type: 'chatdel', at: 0 }); }
 function onChat(m) {
-  if (m.type === 'chatlog') { chat = Array.isArray(m.list) ? m.list : []; $('chatNote').textContent = `채팅은 방장 컴퓨터에 ${m.days > 0 ? `${m.days}일 동안 ` : ''}남고, 들어온 사람은 모두 볼 수 있어요.`; }
-  else if (m.type === 'chat') { chat = [...chat, m].slice(-300); if ($('chatSheet').hidden && m.who !== me && !pop) { unread++; showBar(); } }
+  if (m.type === 'chat') { chat = [...chat, m].slice(-300); if ($('chatSheet').hidden && m.who !== me && !pop) { unread++; showBar(); } }
   else chat = m.at ? chat.filter((c) => c.at !== m.at) : [];
-  const box = $('chatLog'), stay = m.type !== 'chatlog' && box.scrollHeight - box.scrollTop - box.clientHeight > 40; // 위로 올려 읽는 중이면 그대로
+  const box = $('chatLog'), stay = box.scrollHeight - box.scrollTop - box.clientHeight > 40; // 위로 올려 읽는 중이면 그대로
   const top = box.scrollTop;
   box.replaceChildren(...(chat.length ? chat.map(chatLine) : [Object.assign(document.createElement('p'), { className: 'none', textContent: '아직 나눈 이야기가 없어요. 먼저 인사해 보세요!' })]));
   box.scrollTop = stay ? top : box.scrollHeight;
