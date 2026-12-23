@@ -210,6 +210,22 @@ function onDrink(m) {
   else if (m.who === me) playSay(`${josa(m.from, '이', '가')} ${josa(brewName(m.code), '을', '를')} 선물했어요`);
 }
 
+// ---- 종이공 던지기(toss.js) ----
+function openToss() {
+  openSheet('tossSheet');
+  fillToss($('tossBody'), {
+    me: () => { const w = staff.get(me) || {}; return { shirt: w.shirt || C.ribbon, hair: w.hair || C.woodDark, wear: w.wear, look: w.look }; }, name: () => me,
+    threw: (hit) => { tossFly(staff.get(me), hit); post({ type: 'toss', hit }); },
+    done: (n) => post({ type: 'toss', n }),
+    brag: (text) => { const ok = sayChat(text); playSay(ok ? '채팅에 자랑했어요' : '조금 있다가 다시 눌러 주세요'); return ok; },
+  });
+}
+function tossWalk() { if (!sitting()) walkMe({ act: '', x: 242 + (hash(me) % 3) * 13, y: 142 + (hash(`${me}!`) % 2) * 15 }); } // 책상에 앉아 있으면 앉은 채 던진다
+function onToss(m) {
+  if (m.n) return news(m.who, `종이공 던지기 ${m.n}점`);
+  tossFly(staff.get(m.who), m.hit);
+}
+
 function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
 
 // ---- 책장: 방장이 보여주는 책만 온다. 글과 그림은 펼칠 때 받는다 ----
@@ -248,6 +264,8 @@ function onPlay(m) {
   if (m.type === 'cat') onCat(m);
   if (m.type === 'toy') onToy(m);
   if (m.type === 'drink') onDrink(m);
+  if (m.type === 'toss') onToss(m);
+  if (m.type === 'tosses') tossBoard = tossClean(m.list);
   if (m.type === 'books') onBooks(m.list);
   if (m.type === 'book') onBook(m);
 }
@@ -255,7 +273,7 @@ function playSay(text) { $('playMsg').textContent = text; if (text && $('playShe
 function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
-  playSay(''); closeCatPlay(); toys.clear(); drinks.clear();
+  playSay(''); closeCatPlay(); toys.clear(); drinks.clear(); tossBoard = [];
   lent.clear(); showSit();
   versusReset();
 }
@@ -287,6 +305,7 @@ function startPlay() {
     if (k.touch === 'arcade') return openSheet('arcadeSheet');
     if (k.touch === 'toy') return takeToy();
     if (k.touch === 'fortune') { openFortune(); walkMe({ act: '', ...snapFloor(8, 134) }); } // 자판기 앞으로 걸어간다
+    if (k.touch === 'bin') { openToss(); return tossWalk(); }
     if (k.touch === 'shelf') { openSheet('shelfSheet'); showShelf(); } // 캐릭터도 책장으로 걸어간다
     if (k.touch === 'tower') careFor('call');
     if (k.touch === 'coffee') openCoffee(); // 커피 머신 앞으로 걸어간다
@@ -301,6 +320,7 @@ function startPlay() {
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
   fillArcade($('arcadeBody'), playGame);
   $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));
+  $('tossBtn').addEventListener('click', () => { openToss(); tossWalk(); });
   $('brewBtn').addEventListener('click', () => { openCoffee(); walkMe({ act: 'coffee', x: 0, y: 0 }); });
   $('fortuneBtn').addEventListener('click', () => { touchThing('fortune'); openFortune(); });
   $('gameClose').addEventListener('click', stopGame);

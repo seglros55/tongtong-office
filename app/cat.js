@@ -273,6 +273,7 @@ function snackFloor(x, y) {
   if (x < 4 || x > LW - 4 || y < 70 || y > 174) return false;
   if (DESKS.some((d, i) => (typeof deskShown !== 'function' || deskShown(i)) && x >= d.x - 2 && x <= d.x + 52 && y >= d.y - 18 && y <= d.y + 22)) return false;
   if (Math.abs(x - TOWER.x) <= 12 && y >= 102) return false; // 캣타워와 어항
+  if (Math.abs(x - TOSS_BIN.x) <= 8 && y >= 157) return false; // 휴지통
   if (x >= TALK_FLOOR.x && x <= TALK_FLOOR.x + TALK_FLOOR.w && y <= TALK_FLOOR.y + TALK_FLOOR.h) return false;
   return !(Math.abs(x - BOOK.x - 5) <= 7 && y <= BOOK.y + 9);
 }

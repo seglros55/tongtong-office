@@ -359,7 +359,7 @@ function showShareState(s) {
 }
 
 function toggleShare(open) {
-  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleWear', 'toggleCoffee', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
+  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleWear', 'toggleCoffee', 'toggleToss', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
   sharePanel.hidden = !open;
   if (open) fillShare();
 }

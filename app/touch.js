@@ -29,7 +29,7 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); toggleToss(false); }
   arcadePanel.hidden = !open;
   seatPlayer();
 }
@@ -63,16 +63,54 @@ function onDrink(m) {
 }
 window.office.onShare(onDrink);
 function toggleCoffee(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); fillBrew(document.getElementById('coffeeBody'), { friends: drinkFriends, give: giveDrink }); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleToss(false); fillBrew(document.getElementById('coffeeBody'), { friends: drinkFriends, give: giveDrink }); }
   else stopBrew();
   coffeePanel.hidden = !open;
 }
 document.getElementById('coffeeClose').addEventListener('click', () => toggleCoffee(false));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !coffeePanel.hidden) toggleCoffee(false); });
+// 종이공 던지기(toss.js). 오늘의 순위는 이 창이 모으고 손님에게 나눠 준다. 날이 바뀌면 새로 시작한다
+const tossPanel = document.getElementById('toss');
+let tossDay = '';
+function saveToss(list) {
+  tossBoard = list; tossDay = new Date().toDateString();
+  localStorage.setItem('toss', JSON.stringify({ day: tossDay, list }));
+  window.office.shareDesk({ toss: list });
+}
+function tossToday() { if (tossDay !== new Date().toDateString()) saveToss([]); }
+try { const k = JSON.parse(localStorage.getItem('toss')) || {}; saveToss(k.day === new Date().toDateString() ? tossClean(k.list) : []); } catch { saveToss([]); }
+setInterval(tossToday, 30000);
+function tossScore(who, n) {
+  tossToday();
+  const top = tossBoard[0], list = tossRank(tossBoard, who, n);
+  if (list !== tossBoard) saveToss(list);
+  pushTicker(who, `종이공 던지기 ${n}점${(!top || n > top[1]) ? ', 오늘의 1등!' : ''}`, C.hand, true);
+}
+function onToss(m) {
+  if (m.type !== 'toss' || m.who === myName() || hiddenSet().has(m.who)) return; // 내 것은 이미 그렸다
+  if (m.n) tossScore(m.who, m.n); else tossFly(walkerOf(m.who), m.hit);
+}
+window.office.onShare(onToss);
+function toggleToss(open) {
+  if (open) {
+    toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); toggleCoffee(false);
+    const tell = (m) => { if (sharing()) window.office.shareSay({ type: 'toss', ...m }); };
+    const w = makeWalker(`me-${myName()}`, 0, 0); dress(w, shareState.wear);
+    fillToss(document.getElementById('tossBody'), {
+      me: () => ({ shirt: w.shirt, hair: w.hair, wear: w.wear, look: shareState.look }), name: myName,
+      threw: (hit) => { tossFly(player || walkerOf(myName()), hit); tell({ hit }); },
+      done: (n) => { tossScore(myName(), n); tell({ n }); },
+      brag: chatting() ? (text) => { const ok = sayChat(text); toastNote(ok ? '채팅에 자랑했어요' : '조금 있다가 다시 눌러 주세요'); return ok; } : null,
+    });
+  } else stopToss();
+  tossPanel.hidden = !open;
+}
+document.getElementById('tossClose').addEventListener('click', () => toggleToss(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !tossPanel.hidden) toggleToss(false); });
 // 운세 자판기(fortune.js)
 const fortunePanel = document.getElementById('fortune');
 function toggleFortune(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleCoffee(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleCoffee(false); toggleToss(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
   fortunePanel.hidden = !open;
 }
 document.getElementById('fortuneClose').addEventListener('click', () => toggleFortune(false));
@@ -118,6 +156,7 @@ cv.addEventListener('click', (ev) => {
   if (id === 'lp') nextRecord();
   if (id === 'arcade') toggleArcade(true);
   if (id === 'fortune') toggleFortune(true);
+  if (id === 'bin') toggleToss(true);
   if (id === 'coffee') toggleCoffee(true);
   if (id === 'toy') { openCatPlay(); pushTicker(myName(), careText('toy', cats), C.hand, true); }
   if (id === 'shelf') toggleShelf(true);

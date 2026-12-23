@@ -340,7 +340,7 @@ function draw(t) {
   for (const [k, o] of owners) if (!o.guest) drawMat(DESKS[k].x + 1, k < DESK_COLS ? 92 : 134, DESKS[k].x + 55, k < DESK_COLS ? 128 : 170, o === host ? C.common : C.pinDesk, o === host ? hostSign : '동료');
   drawGuestMats([...owners].filter(([, o]) => o.guest).map(([k]) => k));
   if (skyPhase() === 'night') { ctx.save(); for (const [k, o] of owners) if (seated(o)) drawDeskGlow(DESKS[k]); ctx.restore(); }
-  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
+  const items = [{ y: SOFA.y + 7, f: drawSofa }, { y: BOOK.y + 8, f: () => drawBook(t, false) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TOSS_BIN.y, f: drawTossBin }, { y: TV.y, f: () => drawTv(t, list.some((w) => w.roam && w.roam.act === 'game')) }, { y: 84, f: () => drawLecternStand(t, list.some((w) => w.spot === 'lectern' && !w.moving && !w.guest)) }];
   DESKS.forEach((d, i) => {
     const o = owners.get(i);
     if (!o) return;
@@ -355,7 +355,7 @@ function draw(t) {
   drawStickies(t);
   drawFun(t, staff.values());
   if (hover && staff.get(hover.who) === hover && !hover.bubble) hoverTag(hover);
-  drawToys(t, (who) => who || (host && host.who) || '방장');
+  drawTossFlying(t); drawToys(t, (who) => who || (host && host.who) || '방장');
   drawTouchWords(t);
   drawTankView(t); // 어항 가까이 보기(petcare.js)
   drawCatPlay(t);

@@ -12,6 +12,8 @@ const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
 let api;
 const drinks = new Map(); // 받은 사람 → { from, code, until }. 커피 한 잔(drink.js)
 const DRINK_MS = 600000;
+const TOSS = new Set(['best', 'good', 'near', 'miss']), TOSS_MAX = 80;
+let tosses = []; // 종이공 던지기 오늘의 순위 [이름, 점수]. 방장 창이 알려 준다
 const places = new Map(); // 이름 → 걸어간 곳
 let sign = '', mine = ''; // 손님 책상과 방장 책상 팻말 글자
 let owned = []; // 손님이 맡은 책상 [이름, 책상]. 방장 창이 알려 준다
@@ -57,6 +59,11 @@ function take(who, m) {
     api.relay({ type: 'drink', who: to, from: who, code: m.code, left: DRINK_MS });
     return true;
   }
+  if (m.type === 'toss') { // 종이공 던지기: 한 번 던진 것(hit)이나 한 판 점수(n)
+    if (Number.isInteger(m.n) && m.n > 0 && m.n <= TOSS_MAX) { if (!tooSoon(who, 'tossn', 8000)) api.relay({ type: 'toss', who, n: m.n }, who); }
+    else if (TOSS.has(m.hit) && !tooSoon(who, 'toss', 700)) api.relay({ type: 'toss', who, hit: m.hit }, who);
+    return true;
+  }
   if (m.type === 'toy') { // 고양이 낚싯대의 깃털 자리
     if (m.off === true || !tooSoon(who, 'toy', 250)) api.relay(m.off === true ? { type: 'toy', who, off: true } : { type: 'toy', who, x: num(m.x, 6, 314), y: num(m.y, 68, 174), cat: petNo(m.cat) }, who);
     return true;
@@ -75,6 +82,10 @@ function moveTo(who, x, y, stay) {
 // 방장 창이 정한 손님 책상. list는 맡은 책상 전부, desk가 -1이면 비우기, 없으면 빈 책상이 없다는 뜻. ask는 창을 새로 띄웠을 때 자리 되묻기
 function desk(m) {
   if (!m || typeof m !== 'object') return;
+  if (Array.isArray(m.toss)) {
+    tosses = m.toss.filter((o) => Array.isArray(o) && Number.isInteger(o[1]) && o[1] > 0 && o[1] <= TOSS_MAX).slice(0, 10).map(([who, n]) => [api.clean(who), n]);
+    return api.broadcast({ type: 'tosses', list: tosses });
+  }
   if (Array.isArray(m.list)) {
     owned = m.list.filter((o) => Array.isArray(o) && versus.seatOf(o[1])).slice(0, 6).map(([who, k]) => [api.clean(who), k]);
     [sign, mine] = [m.sign, m.mine].map((s) => [...api.clean(s)].slice(0, 8).join(''));
@@ -96,6 +107,7 @@ function desk(m) {
 function back(who) { const o = owned.find(([n]) => n === who); if (o) desk({ who, desk: o[1] }); } // 다시 온 손님은 맡아 둔 책상으로
 function welcome(who, seat) {
   api.to(who, { type: 'desks', list: owned, sign, mine });
+  api.to(who, { type: 'tosses', list: tosses });
   versus.join(who, seat);
   for (const at of places.values()) api.to(who, at);
   if (lastCat) api.to(who, lastCat);

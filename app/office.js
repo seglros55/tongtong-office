@@ -692,12 +692,13 @@ function draw() {
   for (const p of people.values()) items.push({ y: p.y, f: () => drawWalker(p, t, seat(p)) });
   for (const h of hires.values()) items.push({ y: h.y, f: () => drawWalker(h, t, false) });
   if (typeof peerItems === 'function') items.push(...peerItems(t));
-  items.push({ y: 84, f: () => drawLectern(t) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TV.y, f: () => drawTv(t, peerList.some((p) => p.guest && p.roam && p.roam.act === 'game')) });
+  items.push({ y: 84, f: () => drawLectern(t) }, { y: LP.y, f: () => drawLp(t) }, { y: FORTUNE_BOX.y, f: () => drawFortuneBox(t) }, { y: TOY_BOX.y, f: () => drawToyBox(t) }, { y: TOSS_BIN.y, f: drawTossBin }, { y: TV.y, f: () => drawTv(t, peerList.some((p) => p.guest && p.roam && p.roam.act === 'game')) });
   items.push(...cats.map(catItem), ...catThings()); // 고양이와 밥그릇(cat.js)
   items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
   if (typeof drawPeerMarks === 'function') drawPeerMarks(t);
   if (typeof drawKeys === 'function') drawKeys(t);
   drawFlyers(t);
+  drawTossFlying(t);
   drawBolts(t);
   if (typeof drawPlanes === 'function') drawPlanes(t);
   for (const w of [...people.values(), ...hires.values(), ...peerList]) drawBubble(w, t);

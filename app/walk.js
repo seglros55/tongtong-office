@@ -18,6 +18,7 @@ function walkBand(y) { return y <= 95 ? 0 : y >= 171 ? 2 : y >= 129 && y <= 137 
 // 누른 곳에서 가장 가까운, 설 수 있는 바닥
 function snapFloor(x, y) {
   x = Math.max(6, Math.min(LW - 6, x)); y = Math.max(70, Math.min(176, y));
+  if (x > 274 && x <= 296 && y > 156) x = 270; // 휴지통
   if (x > 296 && y > 137) y = 134; // 캣타워 자리
   if (x > 160 && x < 188 && y < 86) y = 86; // 게임기 TV 앞
   if (x > 182 && x < 236 && y < 84) y = 84; // 소파와 방명록 탁자 앞
