@@ -73,11 +73,13 @@ function create() {
   }
   win.on('close', saveBounds);
   win.on('moved', () => { if (!strip && !sizing) applyZoom(); }); // 배율이 다른 모니터로 옮기면 그림을 다시 맞춘다
+  win.on('restore', () => setTimeout(backToView, 100));
   win.on('focus', () => win.flashFrame(false));
   // 위쪽 띠(끌기 영역)를 두 번 누르면 크게 보기와 원래 크기를 오간다
   if (process.platform === 'win32') win.hookWindowMessage(0x00a3, () => setImmediate(toggleBig)); // WM_NCLBUTTONDBLCLK
   win.webContents.on('did-finish-load', () => {
     if (strip) return placeStrip(); // 화면만 새로 고쳤다
+    backToView(); // 닫을 때 있던 모니터가 지금은 없을 수 있다
     if (startStrip) { startStrip = false; saved.max = false; return enterStrip(); }
     const reopenBig = saved.max && !auto && !big; // 크게 보던 채로 닫았으면 크게 연다(자동으로 뜰 때는 작게)
     saved.max = false; // 처음 한 번만(화면만 새로 고칠 때는 지금 상태 그대로)
@@ -131,6 +133,35 @@ function sizeTo(p) {
   win.setContentBounds({ x: edge.includes('w') ? from.x + from.width - w : from.x, y: edge.includes('n') ? from.y + from.height - h : from.y, width: w, height: h });
   applyZoom();
 }
+// ───────── 보이는 모니터로 데려오기 ─────────
+// 모니터가 빠지거나 원격으로 접속하면 창이 없는 모니터 자리에 남는다. 위쪽 띠를 잡을 수 없는 자리면 가장 가까운 모니터 안으로 옮긴다.
+const GRAB = { w: 120, h: 24 }; // 위쪽 띠가 이만큼은 보여야 끌어올 수 있다(일부러 조금 걸쳐 둔 창은 그대로 둔다)
+function inView(b) {
+  const seen = screen.getAllDisplays().some(({ workArea: a }) => Math.min(b.x + b.width, a.x + a.width) - Math.max(b.x, a.x) >= GRAB.w && b.y >= a.y - 8 && b.y + GRAB.h <= a.y + a.height);
+  if (seen) return b;
+  const d = screen.getDisplayMatching(b), a = d.workArea, width = fitWidth(b.width, d), height = width * 5 / 8;
+  const into = (v, from, room) => Math.round(Math.max(from, Math.min(v, from + room)));
+  return { x: into(b.x, a.x, a.width - width), y: into(b.y, a.y, a.height - height), width, height };
+}
+function backToView() {
+  if (!win || win.isDestroyed() || sizing) return;
+  if (strip) { strip.back = inView(strip.back); roomW = strip.back.width; return placeStrip(); }
+  if (win.isMinimized()) return; // 다시 올릴 때 본다
+  const now = win.getContentBounds();
+  if (big) {
+    big.back = inView(big.back); roomW = big.back.width;
+    if (inView(now) !== now) { toggleBig(); toggleBig(); } // 새 모니터 크기에 맞춰 다시 크게
+    return;
+  }
+  const to = inView(now);
+  if (to === now) return;
+  roomW = to.width;
+  win.setContentBounds(to);
+  applyZoom();
+  saveBounds();
+}
+let viewTimer = null; // 모니터가 바뀔 때 신호가 여러 번 온다. 잠잠해지면 한 번만
+function displaysChanged() { placeStrip(); clearTimeout(viewTimer); viewTimer = setTimeout(backToView, 800); }
 function toggleBig() {
   if (!win || win.isDestroyed() || strip) return;
   if (win.isMinimized()) win.restore();
@@ -498,6 +529,6 @@ ipcMain.on('shareCat', (ev, m) => { if (fromWin(ev)) share.cat(m); });
 ipcMain.on('shareMine', (ev, m) => { if (fromWin(ev) && m && typeof m === 'object') share.mine(m); });
 
 if (!app.requestSingleInstanceLock()) app.quit();
-app.whenReady().then(() => { create(); for (const e of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(e, () => placeStrip()); registerHideKey(); if (!demo) startApprovalServer(); watchFiles(); });
+app.whenReady().then(() => { create(); for (const e of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(e, displaysChanged); registerHideKey(); if (!demo) startApprovalServer(); watchFiles(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => app.quit());
