@@ -6,7 +6,7 @@ const AISLES = [9, 81, 159, 237, 311]; // 책상 섬 사이 통로
 const CROSS = [84, 133, 174]; // 가로로 다닐 수 있는 길(책상 위, 두 줄 사이, 책상 아래)
 const ACTS = {
   shelf: { x: 34, y: 76, text: '책 구경 중' },
-  coffee: { x: 160, y: 76, text: '커피 한 잔' },
+  coffee: { x: 146, y: 76, text: '커피 한 잔' },
   window: { x: 241, y: 76, text: '창밖 구경 중' },
   game: { text: '딱 한 판만!' }, // 제자리(소파)에 앉아서 한다
   sofa: { text: '' }, // 제자리(소파)로 돌아가기

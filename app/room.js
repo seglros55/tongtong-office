@@ -52,7 +52,7 @@ const BOOKS = ['#e0605a', '#5aa0e0', '#e0b85a', '#7ac46a', '#b57ae0', '#f4ecd8']
 // 고정 위치(논리 좌표, 발 기준)
 const PLACES = {
   shelf: { x: 34, y: 74 },
-  coffee: { x: 160, y: 74 },
+  coffee: { x: 146, y: 74 }, // 게임기 TV(163부터)에 가리지 않는 커피 머신 왼쪽 앞
   term: { x: 280, y: 74 },
   door: { x: 110, y: 66 },
   shredder: { x: 89, y: 73 },

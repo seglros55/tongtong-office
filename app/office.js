@@ -142,7 +142,8 @@ function deskSeat(p) {
 function spotPos(w, spot, owner) {
   if (spot === 'desk') return deskSeat(owner || w);
   const base = PLACES[spot];
-  return { x: base.x + (NARROW.has(spot) ? Math.round(w.jitter / 4) : w.jitter), y: base.y };
+  const side = NARROW.has(spot) ? w.jitter / 4 : spot === 'coffee' ? w.jitter / 2 : w.jitter; // 커피는 옆 게임기 TV에 안 가리게
+  return { x: base.x + Math.round(side), y: base.y };
 }
 
 function goTo(w, pos) {
