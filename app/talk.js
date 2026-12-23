@@ -59,6 +59,7 @@ function onTalk(m) {
     if (hiddenSet().has(m.from)) return;
     inbox.push({ from: m.from, text: m.text, reply: m.reply === true });
     pushTicker(m.from, m.reply ? '답장이 날아왔어요' : '쪽지 비행기가 날아왔어요', C.hand, true);
+    callMe();
     return;
   }
   if (m.type !== 'talk' && m.type !== 'emote') return;
@@ -113,7 +114,21 @@ async function fillChat() {
   chatLog.replaceChildren(top, ...(rows.length ? rows : [el('small', '', '아직 나눈 이야기가 없어요')]));
   chatLog.scrollTop = chatLog.scrollHeight;
 }
-window.office.onChat(() => { if (!chatLog.hidden) fillChat(); });
+window.office.onChat(() => { if (!chatLog.hidden) fillChat(); chatNews(); });
+// 창을 안 보고 있을 때 남이 말을 걸면 작업 표시줄 아이콘이 깜빡인다(main.cjs). 환경설정에서 끌 수 있다
+let chatBlink = localStorage.getItem('chatBlink') !== 'off', chatSeen = Date.now();
+function callMe() { if (chatBlink) window.office.flashChat(); }
+async function chatNews() {
+  const list = await window.office.chat(), c = list[list.length - 1];
+  if (!c || c.at <= chatSeen) return; // 지운 것이거나 옛 채팅을 옮겨 온 것
+  chatSeen = c.at;
+  if (c.who !== myName() && !hiddenSet().has(c.who)) callMe();
+}
+{
+  const box = document.getElementById('blinkOn');
+  box.checked = chatBlink;
+  box.addEventListener('change', () => { chatBlink = box.checked; localStorage.setItem('chatBlink', chatBlink ? 'on' : 'off'); });
+}
 
 function sendTalk() {
   if (noteFor && noteMode === 'sticky') {

@@ -104,7 +104,7 @@ function peerItems(t) {
       const s = p.guest && !atDesk(p) ? sofaSeat(p) : deskSeat(p);
       const seated = !p.moving && Math.abs(p.x - s.x) < 1 && Math.abs(p.y - s.y) < 1;
       drawVisitor(p, t, seated);
-      if (p.guest && seated && !atDesk(p)) drawCup(p.x + 4, p.y - 11); // 찻잔
+      if (p.guest && seated && !atDesk(p) && !drinkOf(p)) drawCup(p.x + 4, p.y - 11); // 찻잔
       if (p.away) {
         rect(p.x - 9, p.y - 31, 18, 7, C.paper);
         ctx.save(); ctx.font = `700 4.5px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = C.bubbleText;
@@ -359,7 +359,7 @@ function showShareState(s) {
 }
 
 function toggleShare(open) {
-  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleWear', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
+  if (open) for (const f of ['toggleGuestbook', 'toggleArcade', 'toggleWear', 'toggleCoffee', 'toggleFortune', 'toggleShelf', 'toggleSettings']) if (typeof window[f] === 'function') window[f](false); // 판은 한 번에 하나
   sharePanel.hidden = !open;
   if (open) fillShare();
 }

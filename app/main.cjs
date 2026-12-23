@@ -74,7 +74,7 @@ function create() {
   win.on('close', saveBounds);
   win.on('moved', () => { if (!strip && !sizing) applyZoom(); }); // 배율이 다른 모니터로 옮기면 그림을 다시 맞춘다
   win.on('restore', () => setTimeout(backToView, 100));
-  win.on('focus', () => win.flashFrame(false));
+  win.on('focus', () => { chatFlash = false; win.flashFrame(false); });
   // 위쪽 띠(끌기 영역)를 두 번 누르면 크게 보기와 원래 크기를 오간다
   if (process.platform === 'win32') win.hookWindowMessage(0x00a3, () => setImmediate(toggleBig)); // WM_NCLBUTTONDBLCLK
   win.webContents.on('did-finish-load', () => {
@@ -419,8 +419,16 @@ ipcMain.on('close', (ev) => {
   win.close();
 });
 // 누가 기다리면 작업 표시줄 아이콘을 깜빡인다. 창을 보고 있으면(포커스) 깜빡이지 않는다.
+// 창을 내렸거나 다른 앱을 보는 동안 새 채팅이 와도 깜빡인다. 창을 올리지는 않고, 창을 보면 멈춘다.
+let chatFlash = false;
+ipcMain.on('flashChat', (ev) => {
+  if (!fromWin(ev) || win.isFocused() || hiddenByKey) return;
+  chatFlash = true;
+  win.flashFrame(true);
+});
 ipcMain.on('flash', (ev, on) => {
   if (!win || win.isDestroyed() || ev.sender !== win.webContents) return;
+  if (!on && chatFlash) return; // 결재가 없어도 안 본 채팅의 깜빡임은 남긴다
   win.flashFrame(Boolean(on) && !win.isFocused() && !hiddenByKey);
 });
 

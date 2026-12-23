@@ -161,6 +161,7 @@ function hostName() { return readSettings().name || '방장'; }
 
 // 방장이 받은 담소(손님 것이든 방장 자신의 것이든)
 function hostSaid(who, m) {
+  if (m && m.type === 'drink') { play.take(who, m); return; } // 방장이 내린 커피(손님 것은 webSay에서 바로 간다)
   const msg = said(who, m);
   if (!msg) return;
   if (msg.type === 'talk') {
@@ -550,7 +551,7 @@ function init(options) {
   send = options.send;
   loadChat();
   setInterval(pruneChat, 600000).unref();
-  play.init({ config: cfg, api: { has: (who) => clients.has(who), relay, broadcast, send, hostName, clean: (n) => clean(n, NAME_MAX), to: (who, m) => line(clients.get(who), m) } });
+  play.init({ config: cfg, api: { has: (who) => clients.has(who), relay, broadcast, send, hostName, reply: (who, m) => (who === hostName() ? send('share', m) : line(clients.get(who), m)), noPrank: (who) => Boolean((who === hostName() ? readSettings() : lastState.get(who) || {}).noPrank), clean: (n) => clean(n, NAME_MAX), to: (who, m) => line(clients.get(who), m) } });
 }
 
 module.exports = { init, crewJoin, crewSay, crewLeave, setBranch, hostName, toWindow: (ch, m) => send(ch, m), booksChanged, invite, readGuestbook, deleteGuestbook, readChat, deleteChat, kick, unbanAll, inviteAddress, start, stop, save, status, mine, cat, desk, say, clean, report, privateIp, ipv4, isHost, setWeb, webJoin, webBeat, webLook, webLeave, webSay, newLink, readSettings, writeSettings, NAME_MAX };

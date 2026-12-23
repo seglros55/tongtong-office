@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('office', {
   launchState: () => ipcRenderer.invoke('launchState'),
   launchOff: (off) => ipcRenderer.send('launchOff', off),
   flash: (on) => ipcRenderer.send('flash', on),
+  flashChat: () => ipcRenderer.send('flashChat'),
   winBig: () => ipcRenderer.send('winBig'),
   winSize: (what, edge) => ipcRenderer.send('winSize', what, edge),
   winMin: () => ipcRenderer.send('winMin'),

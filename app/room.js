@@ -288,7 +288,9 @@ function drawWalker(w, t, seated) {
   if (w.spot === 'phone' && !w.moving) { P(3, -18, 2, 6, C.trim); P(2, -18, 1, 2, C.trim); P(2, -13, 1, 2, C.trim); } // 수화기
   if (seated && w.noteAt && t - w.noteAt < 1800) P(-3, -11, 6, 3, C.paper); // 쪽지를 집어 든다
   if (!w.moving && w.spot === 'shelf') P(-7, -10, 4, 5, BOOKS[hash(w.shirt) % BOOKS.length]);
-  if (w.spot === 'coffee' && w.coffeeUntil) P(5, -9, 3, 3, C.bubble);
+  const held = drinkOf(w); // 내렸거나 선물 받은 한 잔(drink.js)
+  if (held) drawHeld(P, held, t);
+  else if (w.spot === 'coffee' && w.coffeeUntil) P(5, -9, 3, 3, C.bubble);
   if (w.spot === 'shredder' && w.moving) { P(-5, -11, 10, 4, C.paper); P(-5, -9, 10, 1, C.dim); }
   if (w.sparkleUntil > t && typeof drawSparkle === 'function') drawSparkle(x, y, t); // 처음 쓴 도구
   if (w.thumbUntil > t) { P(5, -16, 2, 4, C.skin); P(4, -13, 4, 2, C.skin); } // 승인: 엄지 척

@@ -29,14 +29,50 @@ function touchUnder(ev) {
 // 게임기 TV: 고르면 휴대폰만 한 창이 따로 뜬다(main.cjs). 방 안의 판은 한 번에 하나
 const arcadePanel = document.getElementById('arcade');
 function toggleArcade(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleShelf(false); toggleSettings(false); toggleFortune(false); toggleWear(false); toggleCoffee(false); }
   arcadePanel.hidden = !open;
   seatPlayer();
 }
+// 커피 내리기(drink.js). 친구에게 준 것은 서버가 모두에게 알려 주고, 내 직원에게 준 것은 이 창에만 보인다
+const coffeePanel = document.getElementById('coffee');
+const DRINK_MS = 600000;
+function drinkFriends() {
+  const guests = sharing() ? [...peers.values()].filter((p) => !p.me && !p.leaving && !p.crew).map((p) => ({ key: p.title, name: p.title, off: p.noPrank ? '선물이나 장난을 받지 않는 사람이에요' : '' })) : [];
+  return [...guests, ...[...people.values()].filter((p) => !p.leaving).map((p) => ({ key: `sid:${p.sid}`, name: `${nameOf(p)} (직원)` }))];
+}
+function giveDrink(key, code) {
+  const p = key.startsWith('sid:') && people.get(key.slice(4));
+  if (p) { holdDrink(key, code, DRINK_MS); say(p, `잘 마실게요!`, true); honorAdd('gift'); return drinkDone(`${nameOf(p)}에게 건넸어요`, { who: nameOf(p), from: myName(), code }); }
+  if (sharing()) return window.office.shareSay({ type: 'drink', to: key, code });
+  holdDrink(myName(), code, DRINK_MS);
+  drinkDone('잘 마실게요!', { who: myName(), from: myName(), code });
+}
+function drinkDone(text, m) { toggleCoffee(false); toastNote(text); pushTicker(m.from, drinkLine(m), C.hand, true); }
+function onDrink(m) {
+  if (m.type !== 'drink') return;
+  if (m.no) { if (coffeePanel.hidden) return; document.getElementById('coffeeBody').again(); return brewSay(DRINK_NO[m.no] || ''); }
+  if (!brewOf(m.code) || hiddenSet().has(m.from)) return;
+  const me = myName(), gift = m.who !== m.from, w = m.who === me ? player || walkerOf(me) : walkerOf(m.who);
+  holdDrink(m.who, m.code, m.left);
+  if (m.who === me && w && people.has(w.sid)) holdDrink(`sid:${w.sid}`, m.code, m.left); // 내 몫은 내 대표 직원이 든다
+  touchThing('coffee');
+  if (w && gift) say(w, `${josa(m.from, '이', '가')} 준 ${brewName(m.code)}`, true);
+  if (m.from === me) { if (gift) honorAdd('gift'); return drinkDone(gift ? `${m.who}에게 건넸어요` : '잘 마실게요!', m); }
+  pushTicker(m.from, drinkLine(m), C.hand, true);
+  if (m.who === me) { callMe(); touchTune('praise'); toastNote(`${josa(m.from, '이', '가')} ${josa(brewName(m.code), '을', '를')} 선물했어요`); }
+}
+window.office.onShare(onDrink);
+function toggleCoffee(open) {
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleFortune(false); fillBrew(document.getElementById('coffeeBody'), { friends: drinkFriends, give: giveDrink }); }
+  else stopBrew();
+  coffeePanel.hidden = !open;
+}
+document.getElementById('coffeeClose').addEventListener('click', () => toggleCoffee(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !coffeePanel.hidden) toggleCoffee(false); });
 // 운세 자판기(fortune.js)
 const fortunePanel = document.getElementById('fortune');
 function toggleFortune(open) {
-  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
+  if (open) { toggleShare(false); toggleGuestbook(false); toggleArcade(false); toggleShelf(false); toggleSettings(false); toggleWear(false); toggleCoffee(false); fillFortune(document.getElementById('fortuneBody'), (n) => (cats[n] ? cats[n].name : ''), chatting); }
   fortunePanel.hidden = !open;
 }
 document.getElementById('fortuneClose').addEventListener('click', () => toggleFortune(false));
@@ -82,6 +118,7 @@ cv.addEventListener('click', (ev) => {
   if (id === 'lp') nextRecord();
   if (id === 'arcade') toggleArcade(true);
   if (id === 'fortune') toggleFortune(true);
+  if (id === 'coffee') toggleCoffee(true);
   if (id === 'toy') { openCatPlay(); pushTicker(myName(), careText('toy', cats), C.hand, true); }
   if (id === 'shelf') toggleShelf(true);
 }, true);

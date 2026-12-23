@@ -18,6 +18,7 @@ const FILES = {
   '/fortune.js': ['fortune.js', 'text/javascript; charset=utf-8'],
   '/wear.js': ['wear.js', 'text/javascript; charset=utf-8'],
   '/toy.js': ['toy.js', 'text/javascript; charset=utf-8'],
+  '/drink.js': ['drink.js', 'text/javascript; charset=utf-8'],
   '/library.js': ['library.js', 'text/javascript; charset=utf-8'],
   '/walk.js': ['walk.js', 'text/javascript; charset=utf-8'],
   '/catart.js': ['catart.js', 'text/javascript; charset=utf-8'],

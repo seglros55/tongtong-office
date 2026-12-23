@@ -50,6 +50,17 @@ $('wearBtn').addEventListener('click', () => { openSheet('wearSheet'); const w =
 // ---- 위쪽 띠의 단추와 판: 방장 창처럼 누르면 방 위에 뜨고 한 번에 하나만 ----
 const sheets = [...document.querySelectorAll('.panel')], sheetBtns = [...document.querySelectorAll('[data-sheet]')];
 let unread = 0;
+// 다른 탭이나 앱을 보는 동안 온 채팅과 쪽지: 탭 제목이 번갈아 바뀐다. 돌아오면 멈춘다
+const TITLE = document.title;
+let missed = 0;
+function watching() { return document.hasFocus() || Boolean(pop && pop.document.hasFocus()); }
+function missOne() { if (!watching()) missed++; }
+setInterval(() => {
+  if (missed && watching()) missed = 0;
+  const title = missed && Math.floor(now() / 1000) % 2 ? `💬 새 글 ${missed}개` : TITLE;
+  if (document.title !== title) document.title = title;
+  if (pop && pop.document.title !== title) pop.document.title = title;
+}, 500);
 function openSheet(id) { // ''이면 모두 닫기
   for (const s of sheets) s.hidden = s.id !== id;
   if (id === 'chatSheet') { unread = 0; $('chatLog').scrollTop = $('chatLog').scrollHeight; }
@@ -336,7 +347,7 @@ function draw(t) {
     items.push({ y: d.y - 8, f: () => drawSeatBack(i) });
     items.push({ y: d.y + 1, f: () => { drawDeskBase(i, seated(o) && !o.idle, o.shirt, t); drawNameTag(i, honored(o, o.who, 11), o.who === me ? C.hand : null, o.hand); motto(d, o.motto); } });
   });
-  for (const w of list) items.push({ y: w.y, f: () => { drawVisitor(w, t, seated(w)); if (w.guest && !w.moving) { if (!w.roam) drawCup(w.x + 4, w.y - 11); } } });
+  for (const w of list) items.push({ y: w.y, f: () => { drawVisitor(w, t, seated(w)); if (w.guest && !w.moving) { if (!w.roam && !drinkOf(w)) drawCup(w.x + 4, w.y - 11); } } });
   items.push(...catItems(t));
   items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
   drawGuestTags(list.filter((w) => (w.guest || w.play) && !deskGuest(w) && !w.moving).map((w) => ({ x: w.x, y: w.y, text: w.motto ? `${honored(w, w.who)}: ${shortText(w.motto, setup.mottoShowChars)}` : honored(w, w.who), color: w.who === me ? C.hand : C.paper })), list.filter((w) => !w.guest || deskGuest(w)));
@@ -422,6 +433,7 @@ talkInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.is
 let chat = [];
 function clearChat() { unread = 0; showBar(); onChat({ type: 'chatdel', at: 0 }); }
 function onChat(m) {
+  if (m.type === 'chat' && m.who !== me) missOne();
   if (m.type === 'chat') { chat = [...chat, m].slice(-300); if ($('chatSheet').hidden && m.who !== me && !pop) { unread++; showBar(); } }
   else chat = m.at ? chat.filter((c) => c.at !== m.at) : [];
   const box = $('chatLog'), stay = box.scrollHeight - box.scrollTop - box.clientHeight > 40; // 위로 올려 읽는 중이면 그대로
@@ -624,6 +636,7 @@ $('noteBtn').addEventListener('click', async () => {
   if (await post({ type: 'note', to, text })) { $('noteText').value = ''; $('roomMsg').textContent = `${to}에게 쪽지를 남겼어요`; }
 });
 function addNote(from, text) {
+  missOne();
   const p = document.createElement('p');
   const b = document.createElement('b');
   b.textContent = from;

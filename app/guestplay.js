@@ -189,6 +189,27 @@ function onToy(m) {
   toyMove(m.who, m.x, m.y, m.cat);
 }
 
+// ---- 커피 내리기(drink.js). 주는 것은 서버가 정하고 모두에게 알려 준다 ----
+function openCoffee() {
+  openSheet('coffeeSheet');
+  fillBrew($('coffeeBody'), {
+    friends: () => [...staff.values()].filter((w) => w.who !== me && !w.crew && !w.leaving).map((w) => ({ key: w.who, name: w.who, off: w.noPrank ? '선물이나 장난을 받지 않는 사람이에요' : '' })),
+    give: async (key, code) => { if (!await post({ type: 'drink', to: key, code })) { $('coffeeBody').again(); brewSay('보내지 못했어요. 다시 눌러 주세요'); } },
+  });
+}
+function onDrink(m) {
+  if (m.no) { if ($('coffeeSheet').hidden) return; $('coffeeBody').again(); return brewSay(DRINK_NO[m.no] || ''); }
+  if (!brewOf(m.code)) return;
+  holdDrink(m.who, m.code, m.left);
+  if (m.old) return; // 들어오기 전에 받은 것
+  const w = staff.get(m.who), gift = m.who !== m.from;
+  touchThing('coffee');
+  if (w && gift) say(w, `${josa(m.from, '이', '가')} 준 ${brewName(m.code)}`, true);
+  news(m.from, drinkLine(m));
+  if (m.from === me) { if (gift) honorAdd('gift'); if (!$('coffeeSheet').hidden) openSheet(''); playSay(gift ? `${m.who}에게 건넸어요` : '잘 마실게요!'); }
+  else if (m.who === me) playSay(`${josa(m.from, '이', '가')} ${josa(brewName(m.code), '을', '를')} 선물했어요`);
+}
+
 function openFortune() { openSheet('fortuneSheet'); fillFortune($('fortuneBody'), (n) => (gcats[n] && gcats[n].on ? gcats[n].name : ''), () => true); }
 
 // ---- 책장: 방장이 보여주는 책만 온다. 글과 그림은 펼칠 때 받는다 ----
@@ -226,6 +247,7 @@ function onPlay(m) {
   if (m.type === 'desks') onDesks(m);
   if (m.type === 'cat') onCat(m);
   if (m.type === 'toy') onToy(m);
+  if (m.type === 'drink') onDrink(m);
   if (m.type === 'books') onBooks(m.list);
   if (m.type === 'book') onBook(m);
 }
@@ -233,7 +255,7 @@ function playSay(text) { $('playMsg').textContent = text; if (text && $('playShe
 function playReset() { // 새로 들어왔거나 불이 꺼졌을 때
   for (const c of gcats) { c.on = false; c.path = []; c.meals = []; }
   clearTimeout(walkWait);
-  playSay(''); closeCatPlay(); toys.clear();
+  playSay(''); closeCatPlay(); toys.clear(); drinks.clear();
   lent.clear(); showSit();
   versusReset();
 }
@@ -267,6 +289,7 @@ function startPlay() {
     if (k.touch === 'fortune') { openFortune(); walkMe({ act: '', ...snapFloor(8, 134) }); } // 자판기 앞으로 걸어간다
     if (k.touch === 'shelf') { openSheet('shelfSheet'); showShelf(); } // 캐릭터도 책장으로 걸어간다
     if (k.touch === 'tower') careFor('call');
+    if (k.touch === 'coffee') openCoffee(); // 커피 머신 앞으로 걸어간다
     if (k.touch) touchThing(k.touch); // 내 화면에서만 움직인다
     if (k.touch && !k.act) return;
     walkMe(k.act ? { act: k.act, x: 0, y: 0 } : { act: '', ...snapFloor(x, y) });
@@ -278,6 +301,7 @@ function startPlay() {
   $('sitDoing').append(...DOING.map((text) => { const b = mk('button', 'play', text); b.addEventListener('click', () => setDoing(text)); return b; }));
   fillArcade($('arcadeBody'), playGame);
   $('arcadeBtn').addEventListener('click', () => openSheet('arcadeSheet'));
+  $('brewBtn').addEventListener('click', () => { openCoffee(); walkMe({ act: 'coffee', x: 0, y: 0 }); });
   $('fortuneBtn').addEventListener('click', () => { touchThing('fortune'); openFortune(); });
   $('gameClose').addEventListener('click', stopGame);
 }

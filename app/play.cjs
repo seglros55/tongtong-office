@@ -10,6 +10,8 @@ const MEALS = new Set(['bowl', 'churu', 'snack']);
 const versus = require('./versus.cjs'); // 가위바위보, 눈싸움
 
 let api;
+const drinks = new Map(); // 받은 사람 → { from, code, until }. 커피 한 잔(drink.js)
+const DRINK_MS = 600000;
 const places = new Map(); // 이름 → 걸어간 곳
 let sign = '', mine = ''; // 손님 책상과 방장 책상 팻말 글자
 let owned = []; // 손님이 맡은 책상 [이름, 책상]. 방장 창이 알려 준다
@@ -43,6 +45,16 @@ function take(who, m) {
   }
   if (m.type === 'catdo') {
     if (Object.hasOwn(CAT_GAP, m.do) && !tooSoon(who, m.do, CAT_GAP[m.do])) api.send('share', { type: 'catdo', who, do: m.do, cat: m.cat === 2 || m.cat === 3 ? m.cat : 1 });
+    return true;
+  }
+  if (m.type === 'drink') { // 커피 한 잔: 나 또는 함께 있는 사람에게
+    const to = api.clean(m.to || '') || who, no = (why) => { api.reply(who, { type: 'drink', no: why }); return true; };
+    if (typeof m.code !== 'string' || !/^[0-3][0-3][01][0-3]$/.test(m.code)) return true;
+    if (to !== who && to !== api.hostName() && !api.has(to)) return no('gone');
+    if (to !== who && api.noPrank(to)) return no('off');
+    if (tooSoon(who, 'drink', 3000)) return no('soon');
+    drinks.set(to, { from: who, code: m.code, until: Date.now() + DRINK_MS });
+    api.relay({ type: 'drink', who: to, from: who, code: m.code, left: DRINK_MS });
     return true;
   }
   if (m.type === 'toy') { // 고양이 낚싯대의 깃털 자리
@@ -87,13 +99,14 @@ function welcome(who, seat) {
   versus.join(who, seat);
   for (const at of places.values()) api.to(who, at);
   if (lastCat) api.to(who, lastCat);
+  for (const [k, d] of drinks) { const left = d.until - Date.now(); if (left > 0) api.to(who, { type: 'drink', who: k, from: d.from, code: d.code, left, old: true }); else drinks.delete(k); }
   versus.welcome(who);
 }
 function left(who) {
-  places.delete(who);
+  places.delete(who); drinks.delete(who);
   versus.left(who);
 }
-function reset() { versus.reset(); places.clear(); lastAt.clear(); lastCat = null; }
+function reset() { versus.reset(); places.clear(); drinks.clear(); lastAt.clear(); lastCat = null; }
 
 // 방장 화면의 고양이 모습. 정해진 칸만 나눠 준다
 function cat(m) {
